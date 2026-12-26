@@ -8,6 +8,7 @@ import {
   Archive,
   Bell,
   Clock,
+  CreditCard,
   Download,
   FileText,
   LogOut,
@@ -38,6 +39,9 @@ import { pccRequest } from "@/lib/pcc/client"
 import {
   fetchMyOrders,
   getOrderStatusLabel,
+  getPaymentStatusLabel,
+  initiateOrderPayment,
+  switchOrderPaymentMethod,
   type CustomerOrderSummary,
 } from "@/lib/pcc/orders"
 import { isBankTransferMethod, uploadPaymentReceipt } from "@/lib/pcc/receipts"
@@ -145,15 +149,18 @@ function AccountContent() {
     setBirthDate(user.birthDate ? user.birthDate.slice(0, 10) : "")
   }, [user])
 
-  // سفارش‌ها و فیش واریزی
+  // سفارش‌ها و پرداخت (کارت‌به‌کارت + درگاه بانکی)
   const [orders, setOrders] = useState<CustomerOrderSummary[]>([])
   const [ordersLoading, setOrdersLoading] = useState(false)
+  const [gateways, setGateways] = useState<PaymentGateway[]>([])
   const [bankGateway, setBankGateway] = useState<PaymentGateway | null>(null)
-  const [uploadingOrderId, setUploadingOrderId] = useState<string | null>(null)
+  const [payOpenOrderId, setPayOpenOrderId] = useState<string | null>(null)
+  const [payMode, setPayMode] = useState<"card" | "online">("card")
   const [receiptFile, setReceiptFile] = useState<File | null>(null)
   const [receiptTracking, setReceiptTracking] = useState("")
   const [receiptBusy, setReceiptBusy] = useState(false)
   const [receiptError, setReceiptError] = useState("")
+  const [onlineBusyGateway, setOnlineBusyGateway] = useState<string | null>(null)
 
   // آدرس جدید
   const [showAddrForm, setShowAddrForm] = useState(false)
@@ -193,9 +200,13 @@ function AccountContent() {
 
     pccRequest<PaymentGateway[]>("/payments/gateways")
       .then((list) => {
+        setGateways(Array.isArray(list) ? list : [])
         setBankGateway(list.find((g) => isBankTransferMethod(g.id)) || null)
       })
-      .catch(() => setBankGateway(null))
+      .catch(() => {
+        setGateways([])
+        setBankGateway(null)
+      })
 
     loadTickets(token)
   }, [token])
@@ -288,7 +299,7 @@ function AccountContent() {
     }
   }
 
-  const handleReceiptSubmit = async (orderId: string) => {
+  const handleReceiptSubmit = async (order: CustomerOrderSummary) => {
     if (!receiptFile || !token) {
       setReceiptError("ابتدا فایل فیش را انتخاب کنید.")
       return
@@ -296,22 +307,46 @@ function AccountContent() {
     setReceiptBusy(true)
     setReceiptError("")
     try {
+      // اگر سفارش قبلاً روش پرداخت غیر کارت‌به‌کارت داشته (مثل پرداخت در محل)، ابتدا به کارت‌به‌کارت تغییر می‌دهیم
+      if (order.paymentMethod === "CASH_ON_DELIVERY") {
+        await switchOrderPaymentMethod(token, order.id, "BANK_TRANSFER")
+      }
       await uploadPaymentReceipt({
-        orderId,
+        orderId: order.id,
         file: receiptFile,
         trackingNumber: receiptTracking,
         token,
       })
       toast.success("فیش واریزی بارگذاری شد و در انتظار تأیید مدیریت است.")
-      setUploadingOrderId(null)
+      setPayOpenOrderId(null)
       setReceiptFile(null)
       setReceiptTracking("")
+      fetchMyOrders(token).then(setOrders).catch(() => undefined)
     } catch (err) {
       setReceiptError(err instanceof Error ? err.message : "بارگذاری فیش انجام نشد.")
     } finally {
       setReceiptBusy(false)
     }
   }
+
+  const handleOnlinePay = async (orderId: string, gatewayId: string) => {
+    if (!token) return
+    setOnlineBusyGateway(`${orderId}:${gatewayId}`)
+    try {
+      const res = await initiateOrderPayment(token, orderId, gatewayId)
+      if (!res.success || !res.paymentUrl) {
+        throw new Error(res.errorMessage || "اتصال به درگاه بانکی انجام نشد.")
+      }
+      window.location.href = res.paymentUrl
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "شروع پرداخت ناموفق بود")
+      setOnlineBusyGateway(null)
+    }
+  }
+
+  const onlineGateways = gateways.filter(
+    (g) => g.type !== "OFFLINE" && !isBankTransferMethod(g.id) && g.id !== "CASH_ON_DELIVERY" && g.id !== "PAY_ON_PICKUP"
+  )
 
   const handleCreateTicket = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -715,11 +750,11 @@ function AccountContent() {
               ) : (
                 <div className="space-y-3">
                   {orders.map((order) => {
-                    const canUploadReceipt =
-                      isBankTransferMethod(order.paymentMethod) &&
-                      order.paymentStatus !== "PAID" &&
-                      order.status !== "CANCELLED"
-                    const isOpen = uploadingOrderId === order.id
+                    const isPaid = String(order.paymentStatus || "").toUpperCase() === "PAID"
+                    const canPay =
+                      !isPaid &&
+                      !["CANCELLED", "REFUNDED"].includes(String(order.status || "").toUpperCase())
+                    const isOpen = payOpenOrderId === order.id
 
                     return (
                       <div
@@ -736,50 +771,125 @@ function AccountContent() {
                             </span>
                           </div>
                           <div className="text-left space-y-1">
-                            <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#EAF2FF] text-brand-primary text-[10.5px] font-extrabold">
-                              {getOrderStatusLabel(order.status)}
-                            </span>
+                            <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                              <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#EAF2FF] text-brand-primary text-[10px] font-extrabold">
+                                {getOrderStatusLabel(order.status)}
+                              </span>
+                              <span
+                                className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                                  isPaid
+                                    ? "bg-emerald-50 text-emerald-700"
+                                    : "bg-amber-50 text-amber-800"
+                                }`}
+                              >
+                                {getPaymentStatusLabel(order.paymentStatus)}
+                              </span>
+                            </div>
                             <strong className="block text-sm font-black text-brand-ink tabular-nums">
                               {formatPrice(Number(order.totalAmount) || 0)} تومان
                             </strong>
                           </div>
                         </div>
 
-                        {canUploadReceipt && (
-                          <div className="pt-2 border-t border-[#EDF1F6] space-y-2">
+                        {canPay && (
+                          <div className="pt-2.5 border-t border-[#EDF1F6] space-y-3">
                             <button
                               type="button"
                               onClick={() => {
-                                setUploadingOrderId(isOpen ? null : order.id)
+                                setPayOpenOrderId(isOpen ? null : order.id)
+                                setPayMode(isBankTransferMethod(order.paymentMethod) ? "card" : onlineGateways.length > 0 ? "online" : "card")
                                 setReceiptFile(null)
                                 setReceiptTracking("")
                                 setReceiptError("")
                               }}
-                              className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-brand-primary hover:underline"
+                              className="h-9 px-3.5 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-[11px] font-extrabold inline-flex items-center gap-1.5 transition-colors"
                             >
-                              <Upload className="w-3.5 h-3.5" />
-                              <span>{isOpen ? "بستن فرم فیش" : "آپلود فیش واریزی"}</span>
+                              <CreditCard className="w-3.5 h-3.5" />
+                              <span>{isOpen ? "بستن بخش پرداخت" : "پرداخت سفارش"}</span>
                             </button>
 
                             {isOpen && (
-                              <div className="space-y-2">
-                                <ReceiptUploadBox
-                                  compact
-                                  gateway={bankGateway}
-                                  file={receiptFile}
-                                  trackingNumber={receiptTracking}
-                                  onFileChange={setReceiptFile}
-                                  onTrackingChange={setReceiptTracking}
-                                  error={receiptError}
-                                />
-                                <button
-                                  type="button"
-                                  disabled={receiptBusy || !receiptFile}
-                                  onClick={() => void handleReceiptSubmit(order.id)}
-                                  className="w-full sm:w-auto h-9 px-5 rounded-xl bg-brand-primary text-white text-xs font-extrabold disabled:opacity-50"
-                                >
-                                  {receiptBusy ? "در حال ارسال..." : "ارسال فیش واریزی"}
-                                </button>
+                              <div className="space-y-3">
+                                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#F2F6FC] border border-[#E1E8F2]">
+                                  {bankGateway && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setPayMode("card")}
+                                      className={`h-8 rounded-lg text-[11px] font-extrabold inline-flex items-center justify-center gap-1 transition-all ${
+                                        payMode === "card"
+                                          ? "bg-white text-brand-primary shadow-sm"
+                                          : "text-[#6D7E96]"
+                                      }`}
+                                    >
+                                      <Upload className="w-3.5 h-3.5" />
+                                      <span>کارت‌به‌کارت</span>
+                                    </button>
+                                  )}
+                                  {onlineGateways.length > 0 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setPayMode("online")}
+                                      className={`h-8 rounded-lg text-[11px] font-extrabold inline-flex items-center justify-center gap-1 transition-all ${
+                                        payMode === "online"
+                                          ? "bg-white text-brand-primary shadow-sm"
+                                          : "text-[#6D7E96]"
+                                      }`}
+                                    >
+                                      <CreditCard className="w-3.5 h-3.5" />
+                                      <span>درگاه بانکی</span>
+                                    </button>
+                                  )}
+                                </div>
+
+                                {payMode === "card" && bankGateway ? (
+                                  <div className="space-y-2">
+                                    <ReceiptUploadBox
+                                      compact
+                                      gateway={bankGateway}
+                                      file={receiptFile}
+                                      trackingNumber={receiptTracking}
+                                      onFileChange={setReceiptFile}
+                                      onTrackingChange={setReceiptTracking}
+                                      error={receiptError}
+                                    />
+                                    <button
+                                      type="button"
+                                      disabled={receiptBusy || !receiptFile}
+                                      onClick={() => void handleReceiptSubmit(order)}
+                                      className="w-full sm:w-auto h-9 px-5 rounded-xl bg-brand-primary text-white text-xs font-extrabold disabled:opacity-50"
+                                    >
+                                      {receiptBusy ? "در حال ارسال..." : "ارسال فیش واریزی"}
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <div className="space-y-2">
+                                    {onlineGateways.length === 0 ? (
+                                      <p className="text-[11px] text-[#7D8BA0]">
+                                        در حال حاضر درگاه بانکی آنلاین فعالی ثبت نشده است.
+                                      </p>
+                                    ) : (
+                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                        {onlineGateways.map((gw) => {
+                                          const busy = onlineBusyGateway === `${order.id}:${gw.id}`
+                                          return (
+                                            <button
+                                              key={gw.id}
+                                              type="button"
+                                              disabled={Boolean(onlineBusyGateway)}
+                                              onClick={() => void handleOnlinePay(order.id, gw.id)}
+                                              className="h-10 px-4 rounded-xl border border-brand-primary bg-[#F4F8FF] hover:bg-brand-primary hover:text-white text-brand-primary text-xs font-extrabold flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                                            >
+                                              <CreditCard className="w-4 h-4" />
+                                              <span>
+                                                {busy ? "در حال انتقال..." : `پرداخت با ${gw.name}`}
+                                              </span>
+                                            </button>
+                                          )
+                                        })}
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
                               </div>
                             )}
                           </div>
