@@ -4,14 +4,14 @@ import React, { useEffect, useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import {
-  ArrowLeft,
-  Headphones,
-  Pause,
-  Play,
-  ReceiptText,
-  ShieldCheck,
-  Truck,
-} from "lucide-react"
+  ArrowLeftIcon,
+  HeadsetIcon,
+  PauseIcon,
+  PlayIcon,
+  ReceiptIcon,
+  ShieldIcon,
+  TruckIcon,
+} from "@/components/common/BrandIcons"
 import { useCatalog } from "@/context/CatalogContext"
 import { DesktopProductCard } from "@/components/product/DesktopProductCard"
 import { BLOG_ARTICLES } from "@/data/blog"
@@ -59,10 +59,10 @@ const HERO_SLIDES = [
 ]
 
 const BENEFITS = [
-  { icon: Truck, title: "ارسال به سراسر کشور", sub: "سریع و مطمئن تا مقصد شما" },
-  { icon: ReceiptText, title: "فاکتور رسمی", sub: "شفافیت در تمام مراحل خرید" },
-  { icon: ShieldCheck, title: "تضمین کیفیت", sub: "انتخاب‌شده برای مصرف روزانه" },
-  { icon: Headphones, title: "پشتیبانی پاسخ‌گو", sub: "همراه شما از سفارش تا تحویل" },
+  { icon: TruckIcon, title: "ارسال به سراسر کشور", sub: "سریع و مطمئن تا مقصد شما" },
+  { icon: ReceiptIcon, title: "فاکتور رسمی", sub: "شفافیت در تمام مراحل خرید" },
+  { icon: ShieldIcon, title: "تضمین کیفیت", sub: "انتخاب‌شده برای مصرف روزانه" },
+  { icon: HeadsetIcon, title: "پشتیبانی پاسخ‌گو", sub: "همراه شما از سفارش تا تحویل" },
 ]
 
 const PARTNERS = [
@@ -257,7 +257,7 @@ export function DesktopHome() {
                     className="min-h-[44px] px-[18px] rounded-[12px] border border-white/[0.82] bg-white text-brand-primary text-[13.4px] font-extrabold shadow-[0_7px_18px_rgba(4,24,56,0.14)] inline-flex items-center justify-center gap-[8px] transition-all duration-200 hover:-translate-y-[2px] hover:bg-[#F2F7FF] hover:text-[#003982] hover:shadow-[0_10px_22px_rgba(4,24,56,0.2)] active:translate-y-0 active:scale-[0.98]"
                   >
                     <span>{slide.primaryLabel}</span>
-                    <ArrowLeft className="w-[17px] h-[17px]" />
+                    <ArrowLeftIcon className="w-[17px] h-[17px]" />
                   </Link>
                   <Link
                     href={slide.secondaryHref}
@@ -280,7 +280,7 @@ export function DesktopHome() {
           aria-label="بنر قبلی"
           className="absolute z-[5] top-1/2 right-[17px] -translate-y-1/2 w-[42px] h-[42px] rounded-full border border-white/[0.36] bg-[#03193A]/[0.34] backdrop-blur-[8px] shadow-[0_6px_18px_rgba(0,18,49,0.12)] grid place-items-center transition-all duration-200 hover:border-white/70 hover:bg-[#03193A]/[0.66]"
         >
-          <ArrowLeft className="w-[20px] h-[20px] -scale-x-100" />
+          <ArrowLeftIcon className="w-[20px] h-[20px] -scale-x-100" />
         </button>
         <button
           type="button"
@@ -288,7 +288,7 @@ export function DesktopHome() {
           aria-label="بنر بعدی"
           className="absolute z-[5] top-1/2 left-[17px] -translate-y-1/2 w-[42px] h-[42px] rounded-full border border-white/[0.36] bg-[#03193A]/[0.34] backdrop-blur-[8px] shadow-[0_6px_18px_rgba(0,18,49,0.12)] grid place-items-center transition-all duration-200 hover:border-white/70 hover:bg-[#03193A]/[0.66]"
         >
-          <ArrowLeft className="w-[20px] h-[20px]" />
+          <ArrowLeftIcon className="w-[20px] h-[20px]" />
         </button>
 
         {/* نقاط ناوبری */}
@@ -320,9 +320,9 @@ export function DesktopHome() {
           className="absolute z-[5] left-[20px] bottom-[12px] w-[34px] h-[34px] rounded-full border border-white/[0.36] bg-[#03193A]/[0.34] backdrop-blur-[8px] shadow-[0_6px_18px_rgba(0,18,49,0.12)] grid place-items-center transition-all duration-200 hover:border-white/70 hover:bg-[#03193A]/[0.66]"
         >
           {userPaused ? (
-            <Play className="w-[15px] h-[15px]" />
+            <PlayIcon className="w-[15px] h-[15px]" />
           ) : (
-            <Pause className="w-[15px] h-[15px]" />
+            <PauseIcon className="w-[15px] h-[15px]" />
           )}
         </button>
       </section>
@@ -375,7 +375,7 @@ export function DesktopHome() {
               className="inline-flex items-center gap-[7px] pb-[3px] text-brand-primary text-[11.2px] font-extrabold whitespace-nowrap transition-[gap] duration-200 hover:gap-[11px]"
             >
               <span>همه دسته‌ها</span>
-              <ArrowLeft className="w-[15px] h-[15px]" />
+              <ArrowLeftIcon className="w-[15px] h-[15px]" />
             </Link>
           </div>
           <div className="grid grid-cols-4 gap-[15px]">
@@ -403,7 +403,7 @@ export function DesktopHome() {
                   </small>
                 </span>
                 <span className="absolute left-[11px] bottom-[13px] w-[26px] h-[26px] rounded-full bg-[#F2F6FD] text-brand-primary grid place-items-center transition-colors duration-200 group-hover:bg-brand-primary group-hover:text-white">
-                  <ArrowLeft className="w-[14px] h-[14px]" />
+                  <ArrowLeftIcon className="w-[14px] h-[14px]" />
                 </span>
               </Link>
             ))}
@@ -478,7 +478,7 @@ export function DesktopHome() {
             </strong>
             <span className="inline-flex items-center gap-[6px] mt-[13px] text-white/90 text-[11.2px] font-bold">
               <span>{promo1?.buttonText || "دیدن مجموعه"}</span>
-              <ArrowLeft className="w-[15px] h-[15px]" />
+              <ArrowLeftIcon className="w-[15px] h-[15px]" />
             </span>
           </span>
           <svg
@@ -514,7 +514,7 @@ export function DesktopHome() {
             </strong>
             <span className="inline-flex items-center gap-[6px] mt-[13px] text-brand-primary text-[11.2px] font-bold">
               <span>{promo2?.buttonText || "مشاهده محصولات"}</span>
-              <ArrowLeft className="w-[15px] h-[15px]" />
+              <ArrowLeftIcon className="w-[15px] h-[15px]" />
             </span>
           </span>
           <svg
@@ -547,7 +547,7 @@ export function DesktopHome() {
             className="inline-flex items-center gap-[7px] pb-[3px] text-brand-primary text-[11.2px] font-extrabold whitespace-nowrap transition-[gap] duration-200 hover:gap-[11px]"
           >
             <span>مشاهده همه محصولات</span>
-            <ArrowLeft className="w-[15px] h-[15px]" />
+            <ArrowLeftIcon className="w-[15px] h-[15px]" />
           </Link>
         </div>
 
@@ -602,7 +602,7 @@ export function DesktopHome() {
               className="inline-flex items-center gap-[7px] pb-[3px] text-brand-primary text-[11.2px] font-extrabold whitespace-nowrap transition-[gap] duration-200 hover:gap-[11px]"
             >
               <span>دیدن مجموعه</span>
-              <ArrowLeft className="w-[15px] h-[15px]" />
+              <ArrowLeftIcon className="w-[15px] h-[15px]" />
             </Link>
           </div>
           <div className="grid grid-cols-4 gap-[16px] auto-rows-fr">
@@ -689,7 +689,7 @@ export function DesktopHome() {
             className="inline-flex items-center gap-[7px] pb-[3px] text-brand-primary text-[11.2px] font-extrabold whitespace-nowrap transition-[gap] duration-200 hover:gap-[11px]"
           >
             <span>همه مقاله‌ها</span>
-            <ArrowLeft className="w-[15px] h-[15px]" />
+            <ArrowLeftIcon className="w-[15px] h-[15px]" />
           </Link>
         </div>
         <div className="grid grid-cols-3 gap-[17px]">
@@ -742,7 +742,7 @@ export function DesktopHome() {
                   className="inline-flex items-center gap-[5px] mt-[11px] text-brand-primary text-[10.1px] font-extrabold"
                 >
                   <span>ادامه مطلب</span>
-                  <ArrowLeft className="w-[14px] h-[14px]" />
+                  <ArrowLeftIcon className="w-[14px] h-[14px]" />
                 </Link>
               </div>
             </article>
@@ -810,7 +810,7 @@ export function DesktopHome() {
               className="min-h-[43px] flex-[0_0_auto] px-[15px] rounded-[12px] border border-white/[0.82] bg-white text-brand-primary text-[13.4px] font-extrabold shadow-[0_7px_18px_rgba(4,24,56,0.14)] inline-flex items-center justify-center gap-[8px] transition-all duration-200 hover:-translate-y-[2px] hover:bg-[#F2F7FF] hover:text-[#003982] disabled:opacity-60"
             >
               <span>{ctaBusy ? "در حال ثبت..." : "ثبت درخواست"}</span>
-              <ArrowLeft className="w-[17px] h-[17px]" />
+              <ArrowLeftIcon className="w-[17px] h-[17px]" />
             </button>
           </div>
           {ctaError ? (

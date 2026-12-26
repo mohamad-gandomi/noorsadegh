@@ -1,7 +1,14 @@
 import React from "react"
 import Link from "next/link"
 import Image from "next/image"
-import { Clock, Instagram, Mail, MapPin, Phone, ShieldCheck } from "lucide-react"
+import {
+  ClockIcon,
+  InstagramIcon,
+  LocationIcon,
+  MailIcon,
+  PhoneIcon,
+  ShieldIcon,
+} from "@/components/common/BrandIcons"
 
 export function DesktopFooter() {
   return (
@@ -34,21 +41,21 @@ export function DesktopFooter() {
               aria-label="اینستاگرام"
               className="w-8 h-8 rounded-[9px] border border-white/15 grid place-items-center text-[#B8C9DF] hover:bg-brand-primary hover:border-brand-primary hover:text-white transition-colors"
             >
-              <Instagram className="w-4 h-4" />
+              <InstagramIcon className="w-4 h-4" />
             </Link>
             <a
               href="tel:02155501234"
               aria-label="تماس تلفنی"
               className="w-8 h-8 rounded-[9px] border border-white/15 grid place-items-center text-[#B8C9DF] hover:bg-brand-primary hover:border-brand-primary hover:text-white transition-colors"
             >
-              <Phone className="w-4 h-4" />
+              <PhoneIcon className="w-4 h-4" />
             </a>
             <a
               href="mailto:info@noorsadegh.ir"
               aria-label="ایمیل"
               className="w-8 h-8 rounded-[9px] border border-white/15 grid place-items-center text-[#B8C9DF] hover:bg-brand-primary hover:border-brand-primary hover:text-white transition-colors"
             >
-              <Mail className="w-4 h-4" />
+              <MailIcon className="w-4 h-4" />
             </a>
           </div>
         </div>
@@ -72,21 +79,21 @@ export function DesktopFooter() {
         <div className="flex flex-col gap-2.5 text-[11px] text-[#9EB0C9]">
           <h3 className="text-white text-[13.5px] font-extrabold mb-1">راه‌های ارتباطی</h3>
           <a href="tel:02155501234" className="inline-flex items-center gap-2 hover:text-white transition-colors">
-            <Phone className="w-3.5 h-3.5 text-[#82A9E0]" /> ۰۲۱-۵۵۵۰۱۲۳۴
+            <PhoneIcon className="w-3.5 h-3.5 text-[#82A9E0]" /> ۰۲۱-۵۵۵۰۱۲۳۴
           </a>
           <a href="mailto:info@noorsadegh.ir" className="inline-flex items-center gap-2 hover:text-white transition-colors">
-            <Mail className="w-3.5 h-3.5 text-[#82A9E0]" /> info@noorsadegh.ir
+            <MailIcon className="w-3.5 h-3.5 text-[#82A9E0]" /> info@noorsadegh.ir
           </a>
           <span className="inline-flex items-center gap-2">
-            <MapPin className="w-3.5 h-3.5 text-[#82A9E0]" /> تهران، بازار بزرگ تهران
+            <LocationIcon className="w-3.5 h-3.5 text-[#82A9E0]" /> تهران، بازار بزرگ تهران
           </span>
           <span className="inline-flex items-center gap-2">
-            <Clock className="w-3.5 h-3.5 text-[#82A9E0]" /> شنبه تا پنجشنبه، ۹ تا ۱۷
+            <ClockIcon className="w-3.5 h-3.5 text-[#82A9E0]" /> شنبه تا پنجشنبه، ۹ تا ۱۷
           </span>
 
           <div className="mt-2 p-2.5 rounded-[13px] border border-[#C5D8F3]/20 bg-white/[0.055] grid grid-cols-[72px_minmax(0,1fr)] items-center gap-3">
             <div className="min-h-[70px] rounded-[10px] border border-dashed border-[#B8CBE6] bg-[#F7F9FC] text-[#50647F] flex flex-col items-center justify-center gap-1 text-[9px] font-extrabold">
-              <ShieldCheck className="w-5 h-5 text-brand-primary" />
+              <ShieldIcon className="w-5 h-5 text-brand-primary" />
               <span>اینماد</span>
             </div>
             <div>

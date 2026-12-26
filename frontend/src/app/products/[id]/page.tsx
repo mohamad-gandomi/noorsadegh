@@ -4,21 +4,18 @@ import React, { Suspense, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
+import { Check, QrCode } from "lucide-react"
 import {
-  ArrowLeft,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Heart,
-  Minus,
-  Plus,
-  QrCode,
-  Search,
-  ShieldCheck,
-  ShoppingCart,
-  Truck,
-  User,
-} from "lucide-react"
+  ArrowLeftIcon,
+  CartIcon,
+  HeartIcon,
+  MinusIcon,
+  PlusIcon,
+  SearchIcon,
+  ShieldIcon,
+  TruckIcon,
+  UserIcon,
+} from "@/components/common/BrandIcons"
 import { toast } from "sonner"
 import type { ProductVariant } from "@/types/store"
 import { useCatalog } from "@/context/CatalogContext"
@@ -117,7 +114,7 @@ function ProductDetailContent() {
       <div className="max-w-site mx-auto px-4 py-10">
         <div className="min-h-[320px] p-8 rounded-[18px] border border-dashed border-[#C7D8F1] bg-brand-pale flex flex-col items-center justify-center gap-3 text-center">
           <span className="w-14 h-14 rounded-2xl bg-[#E4EEFC] text-brand-primary grid place-items-center">
-            <Search className="w-7 h-7" />
+            <SearchIcon className="w-7 h-7" />
           </span>
           <h1 className="text-[22px] font-black text-brand-ink">محصول پیدا نشد</h1>
           <p className="text-xs text-[#718096]">
@@ -128,7 +125,7 @@ function ProductDetailContent() {
             className="mt-1 h-10 px-5 rounded-xl bg-brand-primary text-white text-xs font-extrabold inline-flex items-center gap-1.5"
           >
             <span>رفتن به فروشگاه</span>
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeftIcon className="w-4 h-4" />
           </Link>
         </div>
       </div>
@@ -219,7 +216,7 @@ function ProductDetailContent() {
                   : "bg-white/90 text-[#8592A5] hover:bg-[#E26773] hover:text-white"
               }`}
             >
-              <Heart className={`w-4 h-4 ${isFav ? "fill-current" : ""}`} />
+              <HeartIcon className="w-4 h-4" filled={isFav} />
             </button>
 
             <Image
@@ -241,7 +238,7 @@ function ProductDetailContent() {
                   aria-label="تصویر قبلی"
                   className="absolute z-10 right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full border border-[#DBE5F2] bg-white/90 text-brand-primary grid place-items-center shadow"
                 >
-                  <ChevronRight className="w-5 h-5" />
+                  <ArrowLeftIcon className="w-5 h-5 -scale-x-100" />
                 </button>
                 <button
                   type="button"
@@ -249,7 +246,7 @@ function ProductDetailContent() {
                   aria-label="تصویر بعدی"
                   className="absolute z-10 left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full border border-[#DBE5F2] bg-white/90 text-brand-primary grid place-items-center shadow"
                 >
-                  <ChevronLeft className="w-5 h-5" />
+                  <ArrowLeftIcon className="w-5 h-5" />
                 </button>
               </>
             )}
@@ -279,7 +276,7 @@ function ProductDetailContent() {
           </div>
 
           <div className="mt-2.5 flex items-start gap-2 text-[10.5px] text-[#8794A6] leading-6">
-            <ShieldCheck className="w-4 h-4 text-brand-primary shrink-0 mt-0.5" />
+            <ShieldIcon className="w-4 h-4 text-brand-primary shrink-0 mt-0.5" />
             <span>برای مشخصات نهایی، بسته‌بندی و موجودی سفارش‌های عمده با پشتیبانی هماهنگ کنید.</span>
           </div>
         </div>
@@ -385,7 +382,7 @@ function ProductDetailContent() {
                   aria-label="افزایش تعداد"
                   className="w-7 h-7 rounded-lg bg-brand-primary text-white grid place-items-center"
                 >
-                  <Plus className="w-4 h-4" />
+                  <PlusIcon className="w-4 h-4" />
                 </button>
                 <span className="text-sm font-black text-brand-ink tabular-nums">
                   {qty.toLocaleString("fa-IR")}
@@ -397,7 +394,7 @@ function ProductDetailContent() {
                   aria-label="کاهش تعداد"
                   className="w-7 h-7 rounded-lg bg-white border border-[#D5E1F1] text-brand-primary grid place-items-center disabled:opacity-40"
                 >
-                  <Minus className="w-4 h-4" />
+                  <MinusIcon className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -419,7 +416,7 @@ function ProductDetailContent() {
                 </>
               ) : (
                 <>
-                  <ShoppingCart className="w-5 h-5" />
+                  <CartIcon className="w-5 h-5" />
                   <span>{product.inStock ? "افزودن به سبد خرید" : "ناموجود"}</span>
                 </>
               )}
@@ -436,7 +433,7 @@ function ProductDetailContent() {
           </div>
 
           <div className="p-3 rounded-xl border border-[#DCE8F8] bg-[#F4F8FF] text-[#526780] text-[10.5px] leading-7 flex items-start gap-2">
-            <Truck className="w-4 h-4 text-brand-primary shrink-0 mt-0.5" />
+            <TruckIcon className="w-4 h-4 text-brand-primary shrink-0 mt-0.5" />
             <span>
               هزینه و زمان ارسال بر اساس مقصد و حجم سفارش مشخص می‌شود؛ برای هماهنگی باربری از بخش{" "}
               <Link href="/contact#partner-inquiry" className="text-brand-primary font-extrabold hover:underline">
@@ -521,7 +518,7 @@ function ProductDetailContent() {
 
         {comments.length === 0 ? (
           <div className="p-5 rounded-xl border border-dashed border-[#D8E2F0] bg-[#FAFBFD] text-center text-xs text-[#8290A3] flex items-center justify-center gap-2">
-            <User className="w-4 h-4 text-[#91A8C8]" />
+            <UserIcon className="w-4 h-4 text-[#91A8C8]" />
             <span>هنوز دیدگاهی برای این محصول ثبت نشده است؛ شما اولین نفر باشید.</span>
           </div>
         ) : (
@@ -604,7 +601,7 @@ function ProductDetailContent() {
             className="h-10 px-5 rounded-xl bg-brand-primary text-white text-xs font-extrabold inline-flex items-center gap-1.5 disabled:opacity-50"
           >
             <span>{commentBusy ? "در حال ارسال..." : "ثبت دیدگاه"}</span>
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeftIcon className="w-3.5 h-3.5" />
           </button>
           {commentStatus && (
             <p role="status" className="text-xs text-[#526780] font-semibold">
@@ -627,7 +624,7 @@ function ProductDetailContent() {
               className="inline-flex items-center gap-1 text-xs font-extrabold text-brand-primary"
             >
               <span>بازگشت به فروشگاه</span>
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeftIcon className="w-3.5 h-3.5" />
             </Link>
           </div>
           <div className="hidden lg:grid grid-cols-4 gap-4">

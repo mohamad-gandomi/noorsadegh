@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeftIcon } from "@/components/common/BrandIcons"
 import { Breadcrumb } from "@/components/common/Breadcrumb"
 import { PageHero } from "@/components/common/PageHero"
 import { fetchBlogPosts, type LiveBlogPost } from "@/lib/pcc/blog"
@@ -43,7 +43,7 @@ export default function BlogPage() {
             className="h-11 px-5 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-extrabold inline-flex items-center gap-2 shadow-brand-btn"
           >
             <span>رفتن به فروشگاه</span>
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeftIcon className="w-4 h-4" />
           </Link>
         }
       />
@@ -103,7 +103,7 @@ export default function BlogPage() {
                   className="mt-auto pt-2 inline-flex items-center gap-1 text-xs font-extrabold text-brand-primary"
                 >
                   <span>ادامه مطلب</span>
-                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <ArrowLeftIcon className="w-3.5 h-3.5" />
                 </Link>
               </div>
             </article>

@@ -3,7 +3,13 @@
 import React, { Suspense, useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { ArrowLeft, Check, Headphones, ShieldCheck, User } from "lucide-react"
+import {
+  ArrowLeftIcon,
+  CheckCircleIcon,
+  HeadsetIcon,
+  ShieldIcon,
+  UserIcon,
+} from "@/components/common/BrandIcons"
 import { useAuth } from "@/context/AuthContext"
 import { Breadcrumb } from "@/components/common/Breadcrumb"
 import { isValidIranMobile, latinDigits } from "@/lib/utils"
@@ -166,7 +172,7 @@ function LoginContent() {
           </div>
 
           <div className="mb-4 p-2.5 rounded-xl border border-[#DCE8F8] bg-[#F4F8FF] text-[#526780] text-[10px] leading-6 flex items-start gap-2">
-            <ShieldCheck className="w-4 h-4 text-brand-primary shrink-0 mt-0.5" />
+            <ShieldIcon className="w-4 h-4 text-brand-primary shrink-0 mt-0.5" />
             <span>احراز هویت به‌صورت مستقیم به سامانه کاربری نورصادق متصل است.</span>
           </div>
 
@@ -243,7 +249,7 @@ function LoginContent() {
                 className="w-full h-11 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 shadow-brand-btn"
               >
                 <span>{busy ? "در حال ورود..." : "ورود به حساب"}</span>
-                <ArrowLeft className="w-4 h-4" />
+                <ArrowLeftIcon className="w-4 h-4" />
               </button>
             </form>
           ) : step === 1 ? (
@@ -267,7 +273,7 @@ function LoginContent() {
                 className="w-full h-11 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 shadow-brand-btn"
               >
                 <span>{busy ? "در حال ارسال..." : "دریافت کد تأیید پیامکی"}</span>
-                <ArrowLeft className="w-4 h-4" />
+                <ArrowLeftIcon className="w-4 h-4" />
               </button>
             </form>
           ) : step === 2 ? (
@@ -361,7 +367,7 @@ function LoginContent() {
           )}
 
           <div className="mt-auto pt-5 border-t border-[#EDF1F6] flex items-start gap-2 text-[10.5px] text-[#8491A3] leading-6">
-            <Headphones className="w-4 h-4 text-brand-primary shrink-0 mt-0.5" />
+            <HeadsetIcon className="w-4 h-4 text-brand-primary shrink-0 mt-0.5" />
             <span>
               برای ساخت حساب همکاری یا بازیابی دسترسی، با{" "}
               <Link href="/contact#partner-inquiry" className="text-brand-primary font-extrabold hover:underline">
@@ -386,7 +392,7 @@ function LoginContent() {
           />
 
           <span className="w-[52px] h-[52px] mb-5 rounded-[15px] border border-white/20 bg-white/12 grid place-items-center">
-            <User className="w-6 h-6" />
+            <UserIcon className="w-6 h-6" />
           </span>
 
           <span className="text-[11px] font-extrabold text-[#BAD6FE]">پنل همکاران نورصادق</span>
@@ -405,7 +411,7 @@ function LoginContent() {
             ].map((item) => (
               <li key={item} className="flex items-center gap-2.5">
                 <span className="w-5 h-5 rounded-full bg-white/15 text-[#DBE9FC] grid place-items-center shrink-0">
-                  <Check className="w-3 h-3" />
+                  <CheckCircleIcon className="w-3.5 h-3.5" />
                 </span>
                 <span>{item}</span>
               </li>
@@ -419,7 +425,7 @@ function LoginContent() {
               className="inline-flex items-center gap-1.5 text-white font-extrabold hover:underline"
             >
               <span>درخواست همکاری</span>
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeftIcon className="w-3.5 h-3.5" />
             </Link>
           </div>
         </div>

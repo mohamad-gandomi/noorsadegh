@@ -3,7 +3,12 @@
 import React from "react"
 import Link from "next/link"
 import Image from "next/image"
-import { Heart, Minus, Plus, ShoppingCart } from "lucide-react"
+import {
+  CartIcon,
+  HeartIcon,
+  MinusIcon,
+  PlusIcon,
+} from "@/components/common/BrandIcons"
 import type { Product } from "@/types/store"
 import { useCart } from "@/context/CartContext"
 import { formatPrice } from "@/lib/utils"
@@ -39,7 +44,7 @@ export function DesktopProductCard({ product }: { product: Product }) {
               : "bg-white/[0.88] text-[#8592A5] hover:bg-[#E26773] hover:text-white"
           }`}
         >
-          <Heart className={`w-[15px] h-[15px] ${isFav ? "fill-current" : ""}`} />
+          <HeartIcon className="w-[15px] h-[15px]" filled={isFav} />
         </button>
 
         <Link href={`/products/${encodeURIComponent(product.slug)}`} className="block w-full h-full">
@@ -110,7 +115,7 @@ export function DesktopProductCard({ product }: { product: Product }) {
             className="mt-[12px] w-full min-h-[44px] px-[11px] rounded-[12px] text-white text-[12.3px] font-extrabold flex items-center justify-center gap-[7px] shadow-[0_6px_15px_rgba(0,71,171,0.18)] transition-all duration-200 hover:-translate-y-[2px] hover:shadow-[0_9px_20px_rgba(0,71,171,0.25)] active:translate-y-0 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
             style={{ background: "linear-gradient(135deg, #0755BD 0%, #0047AB 58%, #003A8C 100%)" }}
           >
-            <ShoppingCart className="w-[17px] h-[17px]" />
+            <CartIcon className="w-[17px] h-[17px]" />
             <span>{product.inStock ? "افزودن به سبد" : "ناموجود"}</span>
           </button>
         ) : (
@@ -122,7 +127,7 @@ export function DesktopProductCard({ product }: { product: Product }) {
               className="w-[34px] h-[34px] flex-[0_0_34px] rounded-[9px] text-white grid place-items-center shadow-[0_3px_7px_rgba(0,71,171,0.13)] transition-all hover:bg-brand-dark hover:-translate-y-[1px]"
               style={{ background: "linear-gradient(135deg, #0755BD, #0047AB)" }}
             >
-              <Plus className="w-[17px] h-[17px]" />
+              <PlusIcon className="w-[17px] h-[17px]" />
             </button>
             <span className="flex-1 text-[17.9px] font-black text-brand-ink text-center leading-none tabular-nums">
               {qty.toLocaleString("fa-IR")}
@@ -133,7 +138,7 @@ export function DesktopProductCard({ product }: { product: Product }) {
               aria-label="کاهش تعداد"
               className="w-[34px] h-[34px] flex-[0_0_34px] rounded-[9px] bg-white border border-[#D5E1F1] text-brand-primary grid place-items-center transition-all hover:bg-brand-primary hover:border-brand-primary hover:text-white"
             >
-              <Minus className="w-[17px] h-[17px]" />
+              <MinusIcon className="w-[17px] h-[17px]" />
             </button>
           </div>
         )}

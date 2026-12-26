@@ -5,13 +5,13 @@ import Link from "next/link"
 import Image from "next/image"
 import { useRouter, usePathname } from "next/navigation"
 import {
-  ChevronDown,
-  Search,
-  ShieldCheck,
-  ShoppingCart,
-  Truck,
-  User,
-} from "lucide-react"
+  CartIcon,
+  ChevronIcon,
+  SearchIcon,
+  ShieldIcon,
+  TruckIcon,
+  UserIcon,
+} from "@/components/common/BrandIcons"
 import { useCart } from "@/context/CartContext"
 import { useAuth } from "@/context/AuthContext"
 import { DesktopMegaMenu } from "@/components/layout/DesktopMegaMenu"
@@ -36,7 +36,7 @@ export function DesktopHeader() {
       <div className="bg-brand-deep text-white/[0.91] text-[12.3px]">
         <div className="w-[min(100%-48px,1240px)] mx-auto min-h-[34px] flex items-center justify-between gap-[20px]">
           <p className="flex items-center gap-[8px] m-0">
-            <Truck className="w-[15px] h-[15px] text-[#8AB8FF]" />
+            <TruckIcon className="w-[15px] h-[15px] text-[#8AB8FF]" />
             تولید و پخش لوازم ریز آشپزخانه با ارسال به سراسر ایران
           </p>
           <Link href="/contact" className="text-[#BBD4FA] hover:text-white transition-colors">
@@ -74,7 +74,7 @@ export function DesktopHeader() {
             role="search"
             className="w-full h-[46px] pr-3.5 pl-1.5 flex items-center gap-2.5 rounded-xl border border-[#E5EAF2] bg-[#F8FAFD] focus-within:border-[#93B7EC] focus-within:bg-white focus-within:shadow-[0_0_0_4px_rgba(0,71,171,0.07)] transition-all"
           >
-            <Search className="w-[18px] h-[18px] text-[#8492A7] shrink-0" />
+            <SearchIcon className="w-[18px] h-[18px] text-[#8492A7] shrink-0" />
             <input
               type="search"
               value={query}
@@ -96,7 +96,7 @@ export function DesktopHeader() {
               className="inline-flex items-center gap-2 text-brand-ink hover:text-brand-primary transition-colors"
             >
               <span className="w-9 h-9 rounded-[10px] bg-[#EEF4FF] text-brand-primary grid place-items-center shrink-0">
-                <User className="w-[17px] h-[17px]" />
+                <UserIcon className="w-[17px] h-[17px]" />
               </span>
               <span className="flex flex-col leading-snug whitespace-nowrap">
                 <strong className="text-[11.5px] font-extrabold">
@@ -113,7 +113,7 @@ export function DesktopHeader() {
               className="inline-flex items-center gap-2 text-brand-primary text-[11.5px] font-extrabold whitespace-nowrap"
             >
               <span className="relative w-10 h-10 rounded-xl bg-brand-primary text-white grid place-items-center">
-                <ShoppingCart className="w-[19px] h-[19px]" />
+                <CartIcon className="w-[19px] h-[19px]" />
                 <span className="absolute -top-1.5 -right-1.5 min-w-[19px] h-[19px] px-1 rounded-full bg-brand-warm text-brand-deep border-2 border-white text-[10px] font-black grid place-items-center leading-none tabular-nums shadow-sm">
                   {totalQuantity.toLocaleString("fa-IR")}
                 </span>
@@ -159,7 +159,7 @@ export function DesktopHeader() {
                 }`}
               >
                 <span>دسته‌بندی محصولات</span>
-                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${megaOpen ? "rotate-180" : ""}`} />
+                <ChevronIcon className={`w-3.5 h-3.5 transition-transform ${megaOpen ? "rotate-180" : ""}`} />
               </button>
 
               <Link
@@ -189,7 +189,7 @@ export function DesktopHeader() {
             </div>
 
             <span className="inline-flex items-center gap-1.5 text-[11px] text-[#6C7D94]">
-              <ShieldCheck className="w-4 h-4 text-brand-primary" />
+              <ShieldIcon className="w-4 h-4 text-brand-primary" />
               خرید مستقیم از پخش
             </span>
           </div>

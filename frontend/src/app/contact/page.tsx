@@ -2,7 +2,14 @@
 
 import React, { useEffect, useState } from "react"
 import Link from "next/link"
-import { ArrowLeft, Mail, MapPin, Phone, ReceiptText, ShieldCheck } from "lucide-react"
+import {
+  ArrowLeftIcon,
+  LocationIcon,
+  MailIcon,
+  PhoneIcon,
+  ReceiptIcon,
+  ShieldIcon,
+} from "@/components/common/BrandIcons"
 import { Breadcrumb } from "@/components/common/Breadcrumb"
 import { PageHero } from "@/components/common/PageHero"
 import { useAuth } from "@/context/AuthContext"
@@ -90,7 +97,7 @@ export default function ContactPage() {
             href="tel:02155501234"
             className="h-11 px-5 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-extrabold inline-flex items-center gap-2 shadow-brand-btn transition-colors"
           >
-            <Phone className="w-4 h-4" />
+            <PhoneIcon className="w-4 h-4" />
             <span>تماس تلفنی</span>
           </a>
         }
@@ -101,7 +108,7 @@ export default function ContactPage() {
         <section aria-label="راه‌های ارتباطی" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <article className="min-h-[112px] p-4 rounded-[13px] border border-brand-line bg-white flex items-start gap-3">
             <span className="w-9 h-9 rounded-[10px] bg-[#EEF4FF] text-brand-primary grid place-items-center shrink-0">
-              <Phone className="w-[17px] h-[17px]" />
+              <PhoneIcon className="w-[17px] h-[17px]" />
             </span>
             <div className="flex flex-col gap-0.5 text-[11px]">
               <strong className="text-brand-ink text-xs font-extrabold">تماس تلفنی</strong>
@@ -114,7 +121,7 @@ export default function ContactPage() {
 
           <article className="min-h-[112px] p-4 rounded-[13px] border border-brand-line bg-white flex items-start gap-3">
             <span className="w-9 h-9 rounded-[10px] bg-[#EEF4FF] text-brand-primary grid place-items-center shrink-0">
-              <Mail className="w-[17px] h-[17px]" />
+              <MailIcon className="w-[17px] h-[17px]" />
             </span>
             <div className="flex flex-col gap-0.5 text-[11px]">
               <strong className="text-brand-ink text-xs font-extrabold">ایمیل</strong>
@@ -130,7 +137,7 @@ export default function ContactPage() {
 
           <article className="min-h-[112px] p-4 rounded-[13px] border border-brand-line bg-white flex items-start gap-3">
             <span className="w-9 h-9 rounded-[10px] bg-[#EEF4FF] text-brand-primary grid place-items-center shrink-0">
-              <MapPin className="w-[17px] h-[17px]" />
+              <LocationIcon className="w-[17px] h-[17px]" />
             </span>
             <div className="flex flex-col gap-0.5 text-[11px]">
               <strong className="text-brand-ink text-xs font-extrabold">نشانی</strong>
@@ -144,7 +151,7 @@ export default function ContactPage() {
             className="scroll-mt-36 min-h-[112px] p-4 rounded-[13px] border border-[#BFD5F5] bg-gradient-to-br from-[#F4F8FF] to-white flex items-start gap-3"
           >
             <span className="w-9 h-9 rounded-[10px] bg-brand-primary text-white grid place-items-center shrink-0">
-              <ReceiptText className="w-[17px] h-[17px]" />
+              <ReceiptIcon className="w-[17px] h-[17px]" />
             </span>
             <div className="flex flex-col gap-0.5 text-[11px]">
               <strong className="text-brand-ink text-xs font-extrabold">همکاری فروشگاهی</strong>
@@ -173,7 +180,7 @@ export default function ContactPage() {
           </div>
 
           <div className="p-3 rounded-xl border border-[#DCE8F8] bg-[#F4F8FF] text-[#526780] text-[10.5px] leading-7 flex items-start gap-2">
-            <ShieldCheck className="w-4 h-4 text-brand-primary shrink-0 mt-0.5" />
+            <ShieldIcon className="w-4 h-4 text-brand-primary shrink-0 mt-0.5" />
             <span>
               {isLoggedIn
                 ? "درخواست شما به‌همراه موضوع و متن کامل توضیحات مستقیماً در سامانه پشتیبانی نورصادق ثبت می‌شود."
@@ -269,7 +276,7 @@ export default function ContactPage() {
               className="w-full sm:w-auto h-11 px-6 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-extrabold inline-flex items-center justify-center gap-2 disabled:opacity-50 shadow-brand-btn"
             >
               <span>{submitting ? "در حال ثبت درخواست..." : "ثبت درخواست همکاری"}</span>
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeftIcon className="w-4 h-4" />
             </button>
           </form>
         </section>

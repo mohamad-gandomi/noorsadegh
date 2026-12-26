@@ -3,7 +3,8 @@
 import React from "react"
 import Link from "next/link"
 import Image from "next/image"
-import { ArrowLeft, Minus, Plus, ShoppingCart, Trash2 } from "lucide-react"
+import { Trash2 } from "lucide-react"
+import { ArrowLeftIcon, CartIcon, MinusIcon, PlusIcon } from "@/components/common/BrandIcons"
 import { useCart } from "@/context/CartContext"
 import { Breadcrumb } from "@/components/common/Breadcrumb"
 import { formatPrice } from "@/lib/utils"
@@ -51,7 +52,7 @@ export default function CartPage() {
         <section aria-label="اقلام سبد خرید">
           {items.length === 0 ? (
             <div className="p-11 rounded-[16px] border border-dashed border-[#C7D8F1] bg-brand-pale flex flex-col items-center gap-2.5 text-center">
-              <ShoppingCart className="w-10 h-10 text-[#7FA6DC]" />
+              <CartIcon className="w-10 h-10 text-[#7FA6DC]" />
               <h2 className="text-[17px] font-black text-brand-ink">سبد خریدتان خالی است</h2>
               <p className="text-xs text-[#7D8BA0]">
                 از فروشگاه، محصولات موردنیازتان را به سبد اضافه کنید یا درخواست همکاری ثبت کنید.
@@ -62,7 +63,7 @@ export default function CartPage() {
                   className="h-10 px-5 rounded-xl bg-brand-primary text-white text-xs font-extrabold inline-flex items-center gap-1.5"
                 >
                   <span>رفتن به فروشگاه</span>
-                  <ArrowLeft className="w-4 h-4" />
+                  <ArrowLeftIcon className="w-4 h-4" />
                 </Link>
                 <Link
                   href="/contact#partner-inquiry"
@@ -125,7 +126,7 @@ export default function CartPage() {
                           aria-label="افزایش تعداد"
                           className="w-7 h-7 rounded-[7px] bg-brand-primary text-white grid place-items-center"
                         >
-                          <Plus className="w-3.5 h-3.5" />
+                          <PlusIcon className="w-3.5 h-3.5" />
                         </button>
                         <output className="min-w-[24px] text-center text-xs font-extrabold text-brand-ink tabular-nums">
                           {item.quantity.toLocaleString("fa-IR")}
@@ -138,7 +139,7 @@ export default function CartPage() {
                           aria-label="کاهش تعداد"
                           className="w-7 h-7 rounded-[7px] bg-[#E8F0FC] text-brand-primary grid place-items-center"
                         >
-                          <Minus className="w-3.5 h-3.5" />
+                          <MinusIcon className="w-3.5 h-3.5" />
                         </button>
                       </div>
 
@@ -203,7 +204,7 @@ export default function CartPage() {
             }`}
           >
             <span>ادامه به ثبت سفارش</span>
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeftIcon className="w-4 h-4" />
           </Link>
 
           {items.length > 0 && (

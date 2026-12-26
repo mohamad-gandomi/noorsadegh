@@ -1,6 +1,6 @@
 import React from "react"
 import Link from "next/link"
-import { ChevronLeft } from "lucide-react"
+import { ChevronIcon } from "@/components/common/BrandIcons"
 
 export interface BreadcrumbItem {
   label: string
@@ -17,7 +17,7 @@ export function Breadcrumb({ items }: { items: BreadcrumbItem[] }) {
         const isLast = idx === items.length - 1
         return (
           <React.Fragment key={`${item.label}-${idx}`}>
-            {idx > 0 && <ChevronLeft className="w-3 h-3 text-[#9AA7B8] shrink-0" />}
+            {idx > 0 && <ChevronIcon className="w-3 h-3 text-[#9AA7B8] shrink-0 rotate-90" />}
             {item.href && !isLast ? (
               <Link href={item.href} className="text-brand-primary font-bold hover:underline">
                 {item.label}

@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
-import { ArrowLeft, ShieldCheck, User } from "lucide-react"
+import { ArrowLeftIcon, ShieldIcon, UserIcon } from "@/components/common/BrandIcons"
 import { Breadcrumb } from "@/components/common/Breadcrumb"
 import {
   fetchBlogPostBySlug,
@@ -285,13 +285,13 @@ export function BlogArticleClient({ slug }: { slug: string }) {
                   className="inline-flex items-center gap-1 text-[11px] font-extrabold text-brand-primary"
                 >
                   <span>ثبت دیدگاه</span>
-                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <ArrowLeftIcon className="w-3.5 h-3.5" />
                 </a>
               </div>
 
               {comments.length === 0 ? (
                 <div className="min-h-[70px] p-4 rounded-[11px] border border-dashed border-[#D8E2F0] bg-[#FAFBFD] flex items-center justify-center gap-2 text-xs text-[#8290A3]">
-                  <User className="w-4 h-4 text-[#91A8C8]" />
+                  <UserIcon className="w-4 h-4 text-[#91A8C8]" />
                   <span>هنوز دیدگاهی ثبت نشده است؛ شما اولین نفر باشید.</span>
                 </div>
               ) : (
@@ -329,7 +329,7 @@ export function BlogArticleClient({ slug }: { slug: string }) {
               >
                 <h3 className="text-[14px] font-black text-brand-ink">دیدگاه خود را بنویسید</h3>
                 <div className="p-2.5 rounded-xl border border-[#DCE8F8] bg-[#F4F8FF] text-[#526780] text-[10.5px] leading-6 flex items-start gap-2">
-                  <ShieldCheck className="w-4 h-4 text-brand-primary shrink-0 mt-0.5" />
+                  <ShieldIcon className="w-4 h-4 text-brand-primary shrink-0 mt-0.5" />
                   <span>دیدگاه شما پس از ثبت، جهت بررسی و تأیید مدیر در سامانه ثبت می‌شود.</span>
                 </div>
 
@@ -366,7 +366,7 @@ export function BlogArticleClient({ slug }: { slug: string }) {
                   className="h-10 px-5 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-extrabold inline-flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <span>{busy ? "در حال ارسال..." : "ثبت دیدگاه"}</span>
-                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <ArrowLeftIcon className="w-3.5 h-3.5" />
                 </button>
                 {statusMsg && (
                   <p role="status" className="text-xs text-[#526780] font-semibold">
@@ -415,7 +415,7 @@ export function BlogArticleClient({ slug }: { slug: string }) {
                 className="pt-3 mt-2 border-t border-[#E3EAF4] flex items-center justify-between text-[11px] font-extrabold text-brand-primary"
               >
                 <span>مشاهده محصولات فروشگاه</span>
-                <ArrowLeft className="w-3.5 h-3.5" />
+                <ArrowLeftIcon className="w-3.5 h-3.5" />
               </Link>
             </section>
           </aside>

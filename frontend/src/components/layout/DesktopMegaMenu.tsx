@@ -2,7 +2,7 @@
 
 import React, { useState } from "react"
 import Link from "next/link"
-import { ArrowLeft, Headphones } from "lucide-react"
+import { ArrowLeftIcon, HeadsetIcon } from "@/components/common/BrandIcons"
 import { useCatalog } from "@/context/CatalogContext"
 
 export function DesktopMegaMenu({ onClose }: { onClose: () => void }) {
@@ -43,7 +43,7 @@ export function DesktopMegaMenu({ onClose }: { onClose: () => void }) {
                 {String(idx + 1).padStart(2, "0")}
               </span>
               <span className="truncate">{cat.name}</span>
-              <ArrowLeft className="w-3.5 h-3.5 opacity-75" />
+              <ArrowLeftIcon className="w-3.5 h-3.5 opacity-75" />
             </button>
           )
         })}
@@ -70,7 +70,7 @@ export function DesktopMegaMenu({ onClose }: { onClose: () => void }) {
               className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-brand-primary whitespace-nowrap"
             >
               <span>مشاهده همه</span>
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeftIcon className="w-3.5 h-3.5" />
             </Link>
           </div>
 
@@ -104,7 +104,7 @@ export function DesktopMegaMenu({ onClose }: { onClose: () => void }) {
           className="p-3 rounded-xl border border-[#E4EDFB] bg-gradient-to-l from-brand-pale to-brand-soft flex items-center gap-3"
         >
           <span className="w-9 h-9 rounded-[10px] bg-white text-brand-primary grid place-items-center shrink-0">
-            <Headphones className="w-[18px] h-[18px]" />
+            <HeadsetIcon className="w-[18px] h-[18px]" />
           </span>
           <span className="flex-1 min-w-0">
             <small className="block text-[9.5px] text-[#718198]">ویژه فروشگاه‌ها و همکاران</small>
@@ -114,7 +114,7 @@ export function DesktopMegaMenu({ onClose }: { onClose: () => void }) {
           </span>
           <span className="inline-flex items-center gap-1 text-[10.5px] font-extrabold text-brand-primary whitespace-nowrap">
             مشاوره خرید
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeftIcon className="w-3.5 h-3.5" />
           </span>
         </Link>
       </div>

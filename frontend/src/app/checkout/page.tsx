@@ -3,7 +3,8 @@
 import React, { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ArrowLeft, CreditCard, ShieldCheck, ShoppingCart, Truck } from "lucide-react"
+import { CreditCard } from "lucide-react"
+import { ArrowLeftIcon, CartIcon, ShieldIcon, TruckIcon } from "@/components/common/BrandIcons"
 import type { PaymentGateway, ShippingMethod } from "@/types/store"
 import { useCart } from "@/context/CartContext"
 import { useAuth } from "@/context/AuthContext"
@@ -231,7 +232,7 @@ export default function CheckoutPage() {
 
       {items.length === 0 ? (
         <div className="p-11 rounded-[16px] border border-dashed border-[#C7D8F1] bg-brand-pale flex flex-col items-center gap-2.5 text-center">
-          <ShoppingCart className="w-10 h-10 text-[#7FA6DC]" />
+          <CartIcon className="w-10 h-10 text-[#7FA6DC]" />
           <h2 className="text-[17px] font-black text-brand-ink">سبد خرید خالی است</h2>
           <p className="text-xs text-[#7D8BA0]">برای ادامه، ابتدا محصولی به سبد خرید اضافه کنید.</p>
           <Link
@@ -239,7 +240,7 @@ export default function CheckoutPage() {
             className="mt-2 h-10 px-5 rounded-xl bg-brand-primary text-white text-xs font-extrabold inline-flex items-center gap-1.5"
           >
             <span>رفتن به فروشگاه</span>
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeftIcon className="w-4 h-4" />
           </Link>
         </div>
       ) : (
@@ -399,7 +400,7 @@ export default function CheckoutPage() {
               {/* روش ارسال */}
               <div className="pt-3 border-t border-[#EDF1F6] space-y-2">
                 <h3 className="text-xs font-black text-brand-ink inline-flex items-center gap-1.5">
-                  <Truck className="w-4 h-4 text-brand-primary" /> روش ارسال
+                  <TruckIcon className="w-4 h-4 text-brand-primary" /> روش ارسال
                 </h3>
                 {shippingMethods.length === 0 ? (
                   <p className="text-[11px] text-brand-muted">روش ارسال پس از بررسی مقصد هماهنگ می‌شود.</p>
@@ -476,7 +477,7 @@ export default function CheckoutPage() {
               </div>
 
               <div className="p-3 rounded-xl border border-[#DCE8F8] bg-[#F4F8FF] text-[#526780] text-[10.5px] leading-7 flex items-start gap-2">
-                <ShieldCheck className="w-4 h-4 text-brand-primary shrink-0 mt-0.5" />
+                <ShieldIcon className="w-4 h-4 text-brand-primary shrink-0 mt-0.5" />
                 <span>
                   این فرم مستقیماً به سامانهٔ فروش و سفارش‌گیری نورصادق متصل است و سفارش شما با کد پیگیری یکتا ثبت می‌شود.
                 </span>
@@ -494,7 +495,7 @@ export default function CheckoutPage() {
                       : "در حال ثبت سفارش..."
                     : "ثبت نهایی سفارش"}
                 </span>
-                <ArrowLeft className="w-4 h-4" />
+                <ArrowLeftIcon className="w-4 h-4" />
               </button>
             </section>
           </form>

@@ -3,7 +3,8 @@
 import React, { Suspense, useMemo, useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { ChevronDown, Search, SlidersHorizontal, Truck, X } from "lucide-react"
+import { SlidersHorizontal, X } from "lucide-react"
+import { ChevronIcon, SearchIcon, TruckIcon } from "@/components/common/BrandIcons"
 import { useCatalog } from "@/context/CatalogContext"
 import { DesktopProductCard } from "@/components/product/DesktopProductCard"
 import { MobileProductCard } from "@/components/product/MobileProductCard"
@@ -257,7 +258,7 @@ function ProductsContent() {
       {/* جست‌وجو */}
       <div className="pt-2.5 border-t border-[#EDF1F6]">
         <div className="relative">
-          <Search className="w-3.5 h-3.5 text-[#8492A7] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <SearchIcon className="w-3.5 h-3.5 text-[#8492A7] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
             value={query}
@@ -272,7 +273,7 @@ function ProductsContent() {
       <details open className="pt-2.5 border-t border-[#EDF1F6] group">
         <summary className="min-h-[26px] flex items-center justify-between text-[11.5px] font-extrabold text-[#334762] cursor-pointer list-none">
           <span>دسته‌بندی</span>
-          <ChevronDown className="w-3.5 h-3.5 text-[#8593A6] group-open:rotate-180 transition-transform" />
+          <ChevronIcon className="w-3.5 h-3.5 text-[#8593A6] group-open:rotate-180 transition-transform" />
         </summary>
         <div className="pt-2 flex flex-col gap-1">
           <button
@@ -328,7 +329,7 @@ function ProductsContent() {
       <details open className="pt-2.5 border-t border-[#EDF1F6] group">
         <summary className="min-h-[26px] flex items-center justify-between text-[11.5px] font-extrabold text-[#334762] cursor-pointer list-none">
           <span>محدوده قیمت همکاری</span>
-          <ChevronDown className="w-3.5 h-3.5 text-[#8593A6] group-open:rotate-180 transition-transform" />
+          <ChevronIcon className="w-3.5 h-3.5 text-[#8593A6] group-open:rotate-180 transition-transform" />
         </summary>
         <div className="pt-2 space-y-2">
           <div className="grid grid-cols-2 gap-2">
@@ -375,7 +376,7 @@ function ProductsContent() {
         <details open className="pt-2.5 border-t border-[#EDF1F6] group">
           <summary className="min-h-[26px] flex items-center justify-between text-[11.5px] font-extrabold text-[#334762] cursor-pointer list-none">
             <span>برند</span>
-            <ChevronDown className="w-3.5 h-3.5 text-[#8593A6] group-open:rotate-180 transition-transform" />
+            <ChevronIcon className="w-3.5 h-3.5 text-[#8593A6] group-open:rotate-180 transition-transform" />
           </summary>
           <div className="pt-2 flex flex-col gap-1.5">
             {brandOptions.map((b) => (
@@ -401,7 +402,7 @@ function ProductsContent() {
         <details open className="pt-2.5 border-t border-[#EDF1F6] group">
           <summary className="min-h-[26px] flex items-center justify-between text-[11.5px] font-extrabold text-[#334762] cursor-pointer list-none">
             <span>نوع فروش / بسته‌بندی</span>
-            <ChevronDown className="w-3.5 h-3.5 text-[#8593A6] group-open:rotate-180 transition-transform" />
+            <ChevronIcon className="w-3.5 h-3.5 text-[#8593A6] group-open:rotate-180 transition-transform" />
           </summary>
           <div className="pt-2 flex flex-col gap-1.5">
             {packOptions.map((pk) => (
@@ -538,7 +539,7 @@ function ProductsContent() {
                   <option value="price-asc">ارزان‌ترین</option>
                   <option value="price-desc">گران‌ترین</option>
                 </select>
-                <ChevronDown className="w-4 h-4 text-[#71839A] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronIcon className="w-4 h-4 text-[#71839A] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
             </div>
 
@@ -606,7 +607,7 @@ function ProductsContent() {
 
           {/* بنر اطلاع‌رسانی پایین فروشگاه مطابق طرح ورسل */}
           <div className="p-3.5 rounded-xl border border-[#DCE8F8] bg-[#F4F8FF] text-[#526780] text-[11px] leading-7 flex items-start gap-2.5">
-            <Truck className="w-[18px] h-[18px] text-brand-primary shrink-0 mt-0.5" />
+            <TruckIcon className="w-[18px] h-[18px] text-brand-primary shrink-0 mt-0.5" />
             <span>
               برای خرید عمده، هماهنگی بسته‌بندی و دریافت لیست قیمت همکاری، از بخش{" "}
               <Link href="/contact#partner-inquiry" className="text-brand-primary font-extrabold hover:underline">
