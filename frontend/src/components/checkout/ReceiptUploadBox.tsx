@@ -1,9 +1,16 @@
 "use client"
 
 import React, { useEffect, useRef, useState } from "react"
-import { FileText, Upload, X } from "lucide-react"
+import { Copy, FileText, Upload, X } from "lucide-react"
+import { toast } from "sonner"
 import type { PaymentGateway } from "@/types/store"
 import { validateReceiptFile } from "@/lib/pcc/receipts"
+
+function formatCardNumber(raw: string): string {
+  const digits = raw.replace(/\D/g, "")
+  if (digits.length === 16) return digits.replace(/(\d{4})(?=\d)/g, "$1-")
+  return raw
+}
 
 interface ReceiptUploadBoxProps {
   gateway?: PaymentGateway | null
@@ -71,13 +78,26 @@ export function ReceiptUploadBox({
           اطلاعات کارت‌به‌کارت و فیش واریزی
         </strong>
         {hasBankDetails ? (
-          <div className="p-2.5 rounded-lg bg-white border border-[#DCE8F8] space-y-1 text-[11.5px]">
+          <div className="p-2.5 rounded-lg bg-white border border-[#DCE8F8] space-y-1.5 text-[11.5px]">
             {gateway?.cardNumber && (
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[#6F7F96]">شماره کارت:</span>
-                <strong dir="ltr" className="font-mono text-brand-primary font-black tracking-wider">
-                  {gateway.cardNumber}
-                </strong>
+                <div className="inline-flex items-center gap-1.5">
+                  <strong dir="ltr" className="font-mono text-brand-primary font-black tracking-wider">
+                    {formatCardNumber(gateway.cardNumber)}
+                  </strong>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(gateway.cardNumber || "")
+                      toast.success("شماره کارت کپی شد")
+                    }}
+                    aria-label="کپی شماره کارت"
+                    className="w-6 h-6 rounded-md bg-[#EEF4FF] text-brand-primary grid place-items-center hover:bg-brand-primary hover:text-white transition-colors"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             )}
             {gateway?.cardholder && (
@@ -89,15 +109,28 @@ export function ReceiptUploadBox({
             {gateway?.iban && (
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[#6F7F96]">شبا:</span>
-                <strong dir="ltr" className="font-mono text-[10.5px] text-brand-ink font-bold">
-                  {gateway.iban}
-                </strong>
+                <div className="inline-flex items-center gap-1.5">
+                  <strong dir="ltr" className="font-mono text-[10.5px] text-brand-ink font-bold">
+                    {gateway.iban}
+                  </strong>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(gateway.iban || "")
+                      toast.success("شماره شبا کپی شد")
+                    }}
+                    aria-label="کپی شماره شبا"
+                    className="w-6 h-6 rounded-md bg-[#EEF4FF] text-brand-primary grid place-items-center hover:bg-brand-primary hover:text-white transition-colors"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             )}
           </div>
         ) : (
           <p className="text-[11px] text-[#526780] leading-6">
-            می‌توانید تصویر فیش واریزی را همین الان یا پس از ثبت سفارش در صفحه پیگیری بارگذاری کنید.
+            اطلاعات کارت هنوز در داشبورد مدیریت تنظیم نشده است. پس از ثبت شماره کارت در تنظیمات پرداخت پنل مدیریت، به‌صورت خودکار اینجا نمایش داده می‌شود.
           </p>
         )}
       </div>
