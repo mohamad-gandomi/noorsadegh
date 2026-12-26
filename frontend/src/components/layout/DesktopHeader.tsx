@@ -163,6 +163,13 @@ export function DesktopHeader() {
               </button>
 
               <Link
+                href="/products?sort=popular"
+                className="text-[12.3px] text-[#626F81] font-semibold hover:text-brand-primary transition-colors whitespace-nowrap"
+              >
+                پرفروش‌ترین‌ها
+              </Link>
+
+              <Link
                 href="/contact#partner-inquiry"
                 className={`text-[12.5px] transition-colors ${
                   pathname === "/contact" ? "text-[#626F81] font-semibold hover:text-brand-primary" : "text-[#626F81] font-semibold hover:text-brand-primary"

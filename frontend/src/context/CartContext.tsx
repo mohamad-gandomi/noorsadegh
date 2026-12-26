@@ -2,7 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
-import { ArrowLeft, CheckCircle2, X } from "lucide-react"
+import { ArrowLeft, CheckCircle2, Heart, X } from "lucide-react"
 import type { CartItem, Product, ProductVariant, WholesaleQuote } from "@/types/store"
 import { useCatalog } from "@/context/CatalogContext"
 import { pccRequest } from "@/lib/pcc/client"
@@ -34,11 +34,15 @@ function itemKey(productId: string, variantId?: string) {
 }
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const { status: catalogStatus } = useCatalog()
+  const { status: catalogStatus, products } = useCatalog()
   const [mounted, setMounted] = useState(false)
   const [items, setItems] = useState<CartItem[]>([])
   const [favorites, setFavorites] = useState<string[]>([])
-  const [notice, setNotice] = useState<{ title: string; qty: number } | null>(null)
+  const [notice, setNotice] = useState<
+    | { kind: "cart"; title: string; qty: number }
+    | { kind: "fav-add" | "fav-remove"; title: string }
+    | null
+  >(null)
   const [priced, setPriced] = useState<{ signature: string; quote: WholesaleQuote } | null>(null)
   const [pricingError, setPricingError] = useState<string | null>(null)
 
@@ -110,7 +114,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }
       return [...prev, { product, variant: resolvedVariant, quantity: safeQty }]
     })
-    setNotice({ title: product.title, qty: safeQty })
+    setNotice({ kind: "cart", title: product.title, qty: safeQty })
   }, [])
 
   const removeItem = useCallback((productId: string, variantId?: string) => {
@@ -146,11 +150,22 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [items]
   )
 
-  const toggleFavorite = useCallback((productId: string) => {
-    setFavorites((prev) =>
-      prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId]
-    )
-  }, [])
+  const toggleFavorite = useCallback(
+    (productId: string) => {
+      const prodTitle =
+        products.find((p) => p.id === productId || p.pccId === productId || p.slug === productId)
+          ?.title || "محصول"
+      setFavorites((prev) => {
+        const exists = prev.includes(productId)
+        setNotice({
+          kind: exists ? "fav-remove" : "fav-add",
+          title: prodTitle,
+        })
+        return exists ? prev.filter((id) => id !== productId) : [...prev, productId]
+      })
+    },
+    [products]
+  )
 
   const clearCart = useCallback(() => {
     setItems([])
@@ -217,25 +232,56 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         <div className="fixed top-4 inset-x-0 z-[70] flex justify-center px-3 pointer-events-none">
           <div className="w-full max-w-md bg-brand-deep text-white rounded-2xl p-3 shadow-brand-lg border border-white/10 flex items-center justify-between gap-3 pointer-events-auto">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-brand-primary flex items-center justify-center shrink-0">
-                <CheckCircle2 className="w-5 h-5 text-white" />
+              <div
+                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                  notice.kind === "fav-add"
+                    ? "bg-[#E26773]"
+                    : notice.kind === "fav-remove"
+                      ? "bg-white/15"
+                      : "bg-brand-primary"
+                }`}
+              >
+                {notice.kind === "cart" ? (
+                  <CheckCircle2 className="w-5 h-5 text-white" />
+                ) : (
+                  <Heart
+                    className={`w-5 h-5 text-white ${
+                      notice.kind === "fav-add" ? "fill-current" : ""
+                    }`}
+                  />
+                )}
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-extrabold truncate">
-                  {notice.qty.toLocaleString("fa-IR")} عدد به سبد خرید اضافه شد
+                  {notice.kind === "cart"
+                    ? `${notice.qty.toLocaleString("fa-IR")} عدد به سبد خرید اضافه شد`
+                    : notice.kind === "fav-add"
+                      ? "به لیست علاقه‌مندی‌ها اضافه شد"
+                      : "از لیست علاقه‌مندی‌ها حذف شد"}
                 </p>
                 <p className="text-[11px] text-blue-200 truncate">{notice.title}</p>
               </div>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
-              <Link
-                href="/cart"
-                onClick={() => setNotice(null)}
-                className="bg-white text-brand-primary hover:bg-brand-soft text-[11px] font-extrabold px-3 py-1.5 rounded-xl flex items-center gap-1 transition-colors"
-              >
-                <span>سبد خرید</span>
-                <ArrowLeft className="w-3.5 h-3.5" />
-              </Link>
+              {notice.kind === "cart" ? (
+                <Link
+                  href="/cart"
+                  onClick={() => setNotice(null)}
+                  className="bg-white text-brand-primary hover:bg-brand-soft text-[11px] font-extrabold px-3 py-1.5 rounded-xl flex items-center gap-1 transition-colors"
+                >
+                  <span>سبد خرید</span>
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                </Link>
+              ) : notice.kind === "fav-add" ? (
+                <Link
+                  href="/account?tab=favorites"
+                  onClick={() => setNotice(null)}
+                  className="bg-white text-brand-primary hover:bg-brand-soft text-[11px] font-extrabold px-3 py-1.5 rounded-xl flex items-center gap-1 transition-colors"
+                >
+                  <span>علاقه‌مندی‌ها</span>
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                </Link>
+              ) : null}
               <button
                 type="button"
                 onClick={() => setNotice(null)}

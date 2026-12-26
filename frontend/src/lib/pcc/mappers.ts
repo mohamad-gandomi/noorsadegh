@@ -210,6 +210,14 @@ function buildMergedSpecs(
 export function mapPccProduct(raw: PccProductRaw): Product {
   const specsList = Array.isArray(raw.specifications) ? raw.specifications : []
   const specMap = new Map(specsList.map((s) => [s.label, s.value]))
+  const mergedSpecs = buildMergedSpecs(raw, specsList)
+  const mergedSpecMap = new Map(mergedSpecs.map((s) => [s.label, s.value]))
+  const saleTypeValue =
+    mergedSpecMap.get("نوع فروش") ||
+    mergedSpecMap.get("بسته‌بندی") ||
+    specMap.get("نوع فروش") ||
+    specMap.get("pack") ||
+    specMap.get("بسته‌بندی")
 
   const activeVariants: ProductVariant[] = (Array.isArray(raw.variants) ? raw.variants : [])
     .filter((v) => v.isActive !== false)
@@ -259,7 +267,7 @@ export function mapPccProduct(raw: PccProductRaw): Product {
     description: raw.description || "",
     categorySlug: raw.category?.slug || "general",
     categoryLabel: raw.category?.name || "لوازم آشپزخانه",
-    packLabel: specMap.get("pack") || specMap.get("بسته‌بندی"),
+    packLabel: saleTypeValue,
     basePrice,
     salePrice,
     discountPercent,
@@ -267,7 +275,7 @@ export function mapPccProduct(raw: PccProductRaw): Product {
     stockQuantity: totalStock,
     image: gallery[0] || "/images/product-storage.jpg",
     gallery: gallery.length > 0 ? gallery : ["/images/product-storage.jpg"],
-    specs: buildMergedSpecs(raw, specsList),
+    specs: mergedSpecs,
     variants: activeVariants,
     badge: discountPercent ? `${discountPercent}٪ تخفیف` : undefined,
   }
