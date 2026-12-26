@@ -16,14 +16,14 @@ export function DesktopProductCard({ product }: { product: Product }) {
   const activePrice = product.salePrice ?? product.basePrice
 
   return (
-    <article className="h-full min-w-0 flex flex-col overflow-hidden rounded-card border border-brand-line bg-white hover:-translate-y-1 hover:border-[#CEDCF1] hover:shadow-[0_14px_34px_rgba(17,48,91,0.09)] transition-all">
-      <div className="relative aspect-square mx-2.5 mt-2.5 overflow-hidden rounded-[11px] bg-gradient-to-br from-[#F2F6FD] to-[#E8F0FC]">
+    <article className="group h-full min-w-0 flex flex-col overflow-hidden rounded-[16px] border border-brand-line bg-white transition-all duration-[230ms] hover:-translate-y-[4px] hover:border-[#CEDCF1] hover:shadow-[0_14px_34px_rgba(17,48,91,0.09)]">
+      <div className="relative aspect-square mx-[10px] mt-[10px] overflow-hidden rounded-[11px] bg-gradient-to-br from-[#F2F6FD] to-[#E8F0FC]">
         {product.discountPercent ? (
-          <span className="absolute z-10 top-2 right-2 px-2 py-0.5 rounded-full bg-brand-deal text-white text-[9.5px] font-black shadow-sm">
+          <span className="absolute z-10 top-[9px] right-[9px] px-[8px] py-[3px] rounded-[20px] bg-brand-deal text-white text-[9px] font-black shadow-[0_4px_11px_rgba(174,30,53,0.22)]">
             {product.discountPercent.toLocaleString("fa-IR")}٪ تخفیف
           </span>
         ) : product.badge ? (
-          <span className="absolute z-10 top-2 right-2 px-2 py-0.5 rounded-full bg-brand-primary text-white text-[9.5px] font-extrabold">
+          <span className="absolute z-10 top-[9px] right-[9px] px-[8px] py-[3px] rounded-[20px] bg-brand-primary text-white text-[9px] font-extrabold">
             {product.badge}
           </span>
         ) : null}
@@ -33,13 +33,13 @@ export function DesktopProductCard({ product }: { product: Product }) {
           onClick={() => toggleFavorite(product.id)}
           aria-label={isFav ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها"}
           aria-pressed={isFav}
-          className={`absolute z-10 top-2 left-2 w-7 h-7 rounded-full grid place-items-center transition-all ${
+          className={`absolute z-10 top-[8px] left-[8px] w-[29px] h-[29px] rounded-full border border-[#0047AB]/[0.09] grid place-items-center transition-all duration-200 hover:scale-[1.05] ${
             isFav
               ? "bg-[#E26773] text-white"
-              : "bg-white/90 text-[#8592A5] hover:bg-[#E26773] hover:text-white"
+              : "bg-white/[0.88] text-[#8592A5] hover:bg-[#E26773] hover:text-white"
           }`}
         >
-          <Heart className={`w-3.5 h-3.5 ${isFav ? "fill-current" : ""}`} />
+          <Heart className={`w-[15px] h-[15px] ${isFav ? "fill-current" : ""}`} />
         </button>
 
         <Link href={`/products/${encodeURIComponent(product.slug)}`} className="block w-full h-full">
@@ -48,52 +48,56 @@ export function DesktopProductCard({ product }: { product: Product }) {
             alt={product.title}
             fill
             sizes="(max-width: 1240px) 25vw, 290px"
-            className="object-cover hover:scale-[1.04] transition-transform duration-300"
+            className="object-cover transition-transform duration-300 group-hover:scale-[1.035]"
           />
         </Link>
       </div>
 
-      <div className="flex-1 flex flex-col p-3.5 pt-3">
-        <div className="flex items-center justify-between gap-2 text-[9.5px] text-[#9AA5B4]">
-          <span className="truncate">کد: {product.sku}</span>
-          <span className={`inline-flex items-center gap-1 whitespace-nowrap ${product.inStock ? "text-brand-stock" : "text-rose-500"}`}>
-            <i className={`w-1.5 h-1.5 rounded-full ${product.inStock ? "bg-[#56BC8A]" : "bg-rose-400"}`} />
+      <div className="flex-1 flex flex-col pt-[12px] px-[13px] pb-[14px]">
+        <div className="flex items-center justify-between gap-[8px] text-[9px] text-[#9AA5B4]">
+          <span className="truncate">کد محصول: {product.sku}</span>
+          <span className={`inline-flex items-center gap-[4px] whitespace-nowrap ${product.inStock ? "text-brand-stock" : "text-rose-500"}`}>
+            <i className={`w-[5px] h-[5px] rounded-full ${product.inStock ? "bg-[#56BC8A]" : "bg-rose-400"}`} />
             {product.inStock ? "موجود" : "ناموجود"}
           </span>
         </div>
 
         <Link href={`/products/${encodeURIComponent(product.slug)}`}>
-          <h3 className="mt-2 min-h-[44px] text-[14.5px] font-extrabold leading-relaxed text-brand-ink hover:text-brand-primary transition-colors line-clamp-2">
+          <h3 className="mt-[8px] mb-[2px] min-h-[42px] text-[16px] font-extrabold leading-[1.65] text-brand-ink hover:text-brand-primary transition-colors line-clamp-2">
             {product.title}
           </h3>
         </Link>
 
         {product.subtitle && (
-          <p className="mt-0.5 text-[11.5px] text-[#708097] line-clamp-1">{product.subtitle}</p>
+          <p className="m-0 min-h-[31px] text-[14px] leading-[1.65] text-[#708097] line-clamp-1">
+            {product.subtitle}
+          </p>
         )}
 
         {product.packLabel && (
-          <div className="mt-2 px-2 py-1 rounded-lg border border-[#E7EDF6] bg-[#F7F9FC] flex items-center justify-between text-[10px]">
-            <span className="text-[#8794A6]">نوع فروش</span>
-            <span className="text-brand-primary font-extrabold">{product.packLabel}</span>
+          <div className="mt-[7px] min-h-[32px] py-[4px] px-[7px] rounded-[8px] border border-[#E7EDF6] bg-[#F7F9FC] flex items-center justify-between gap-[6px]">
+            <span className="text-[9px] text-[#8794A6] whitespace-nowrap">نوع فروش</span>
+            <span className="text-[10.1px] text-brand-primary font-extrabold truncate">
+              {product.packLabel}
+            </span>
           </div>
         )}
 
-        <div className="mt-auto pt-3 border-t border-[#F0F2F6] flex items-end justify-between gap-2">
-          <span className="text-[9.5px] text-[#98A3B1]">قیمت همکاری</span>
-          <div className="flex flex-col items-end">
+        <div className="mt-[11px] mb-auto pt-[9px] border-t border-[#F0F2F6] flex items-end justify-between gap-[8px]">
+          <span className="text-[9px] text-[#98A3B1]">قیمت همکاری از</span>
+          <div className="flex flex-col items-end gap-[2px]">
             {product.salePrice && (
-              <del className="text-[10px] text-[#8995A5] decoration-brand-deal tabular-nums">
+              <del className="text-[9.3px] leading-[1.4] text-[#8995A5] decoration-brand-deal decoration-[1.5px] tabular-nums">
                 {formatPrice(product.basePrice)}
               </del>
             )}
             <strong
-              className={`text-[14.5px] font-black whitespace-nowrap tabular-nums ${
+              className={`text-[14.6px] font-black whitespace-nowrap leading-[1.45] tabular-nums ${
                 product.salePrice ? "text-brand-deal-dark" : "text-brand-primary"
               }`}
             >
               {formatPrice(activePrice)}{" "}
-              <small className="text-[9.5px] font-medium text-[#8B97A8]">تومان</small>
+              <small className="text-[9px] font-medium text-[#8B97A8]">تومان</small>
             </strong>
           </div>
         </div>
@@ -103,31 +107,33 @@ export function DesktopProductCard({ product }: { product: Product }) {
             type="button"
             disabled={!product.inStock}
             onClick={() => addItem(product, 1, defaultVariant)}
-            className="mt-3 w-full h-11 rounded-xl text-white text-[12.5px] font-extrabold flex items-center justify-center gap-2 bg-gradient-to-l from-brand-primary-light via-brand-primary to-brand-primary-hover shadow-brand-btn hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            className="mt-[12px] w-full min-h-[44px] px-[11px] rounded-[12px] text-white text-[12.3px] font-extrabold flex items-center justify-center gap-[7px] shadow-[0_6px_15px_rgba(0,71,171,0.18)] transition-all duration-200 hover:-translate-y-[2px] hover:shadow-[0_9px_20px_rgba(0,71,171,0.25)] active:translate-y-0 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
+            style={{ background: "linear-gradient(135deg, #0755BD 0%, #0047AB 58%, #003A8C 100%)" }}
           >
-            <ShoppingCart className="w-4 h-4" />
+            <ShoppingCart className="w-[17px] h-[17px]" />
             <span>{product.inStock ? "افزودن به سبد" : "ناموجود"}</span>
           </button>
         ) : (
-          <div className="mt-3 w-full h-11 px-1.5 rounded-xl border border-[#D7E3F4] bg-[#F5F8FD] flex items-center justify-between gap-2">
+          <div className="mt-[12px] w-full min-h-[44px] p-[4px] rounded-[12px] border border-[#D7E3F4] bg-[#F5F8FD] shadow-[inset_0_1px_2px_rgba(20,49,88,0.035)] flex items-center justify-between gap-[6px]">
             <button
               type="button"
               onClick={() => updateQuantity(product.id, qty + 1, defaultVariant?.id)}
               aria-label="افزایش تعداد"
-              className="w-8 h-8 rounded-[9px] bg-brand-primary text-white grid place-items-center hover:bg-brand-dark transition-colors"
+              className="w-[34px] h-[34px] flex-[0_0_34px] rounded-[9px] text-white grid place-items-center shadow-[0_3px_7px_rgba(0,71,171,0.13)] transition-all hover:bg-brand-dark hover:-translate-y-[1px]"
+              style={{ background: "linear-gradient(135deg, #0755BD, #0047AB)" }}
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-[17px] h-[17px]" />
             </button>
-            <span className="text-[16px] font-black text-brand-ink tabular-nums">
+            <span className="flex-1 text-[17.9px] font-black text-brand-ink text-center leading-none tabular-nums">
               {qty.toLocaleString("fa-IR")}
             </span>
             <button
               type="button"
               onClick={() => updateQuantity(product.id, qty - 1, defaultVariant?.id)}
               aria-label="کاهش تعداد"
-              className="w-8 h-8 rounded-[9px] bg-white border border-[#D5E1F1] text-brand-primary grid place-items-center hover:bg-brand-primary hover:text-white transition-colors"
+              className="w-[34px] h-[34px] flex-[0_0_34px] rounded-[9px] bg-white border border-[#D5E1F1] text-brand-primary grid place-items-center transition-all hover:bg-brand-primary hover:border-brand-primary hover:text-white"
             >
-              <Minus className="w-4 h-4" />
+              <Minus className="w-[17px] h-[17px]" />
             </button>
           </div>
         )}

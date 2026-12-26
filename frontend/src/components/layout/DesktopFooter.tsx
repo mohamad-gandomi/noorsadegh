@@ -5,8 +5,8 @@ import { Clock, Instagram, Mail, MapPin, Phone, ShieldCheck } from "lucide-react
 
 export function DesktopFooter() {
   return (
-    <footer className="bg-brand-deep text-white/80 mt-14">
-      <div className="max-w-site mx-auto px-6 py-12 grid grid-cols-[1.4fr_0.8fr_0.8fr_1.2fr] gap-10">
+    <footer className="bg-brand-deep text-white/80">
+      <div className="w-[min(100%-48px,1240px)] mx-auto pt-[48px] pb-[38px] grid grid-cols-[1.45fr_0.8fr_0.8fr_1.15fr] gap-[55px]">
         <div>
           <Link href="/" className="inline-flex items-center gap-2.5">
             <span className="w-[70px] h-[40px] relative shrink-0">

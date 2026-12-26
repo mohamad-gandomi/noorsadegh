@@ -33,10 +33,10 @@ export function DesktopHeader() {
   return (
     <>
       {/* نوار اطلاع‌رسانی بالایی */}
-      <div className="bg-brand-deep text-white/90 text-[12px]">
-        <div className="max-w-site mx-auto px-6 min-h-[34px] flex items-center justify-between gap-4">
-          <p className="flex items-center gap-2 m-0">
-            <Truck className="w-4 h-4 text-[#8AB8FF]" />
+      <div className="bg-brand-deep text-white/[0.91] text-[12.3px]">
+        <div className="w-[min(100%-48px,1240px)] mx-auto min-h-[34px] flex items-center justify-between gap-[20px]">
+          <p className="flex items-center gap-[8px] m-0">
+            <Truck className="w-[15px] h-[15px] text-[#8AB8FF]" />
             تولید و پخش لوازم ریز آشپزخانه با ارسال به سراسر ایران
           </p>
           <Link href="/contact" className="text-[#BBD4FA] hover:text-white transition-colors">
@@ -46,24 +46,24 @@ export function DesktopHeader() {
       </div>
 
       {/* هدر اصلی چسبان */}
-      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md shadow-[0_7px_22px_rgba(15,36,68,0.035)]">
-        <div className="max-w-site mx-auto px-6 min-h-[84px] grid grid-cols-[215px_minmax(280px,1fr)_315px] items-center gap-6">
-          <Link href="/" className="inline-flex items-center gap-2.5 min-w-0">
-            <span className="w-[74px] h-[42px] relative shrink-0">
+      <header className="sticky top-0 z-50 bg-white/[0.97] backdrop-blur-[16px] shadow-[0_7px_22px_rgba(15,36,68,0.035)]">
+        <div className="w-[min(100%-48px,1240px)] mx-auto min-h-[88px] grid grid-cols-[206px_minmax(260px,1fr)_315px] items-center gap-[28px]">
+          <Link href="/" className="inline-flex items-center gap-[10px] min-w-0">
+            <span className="w-[76px] h-[43px] relative shrink-0">
               <Image
                 src="/images/logo22.png"
                 alt="لوگوی نورصادق"
                 fill
-                sizes="74px"
+                sizes="76px"
                 className="object-contain"
                 priority
               />
             </span>
-            <span className="flex flex-col leading-tight min-w-0">
-              <strong className="text-brand-primary text-[21px] font-black tracking-tight">
+            <span className="flex flex-col leading-[1.35] min-w-0 max-w-[150px]">
+              <strong className="text-brand-primary text-[21.3px] font-black tracking-[-0.5px] whitespace-nowrap">
                 نورصادق
               </strong>
-              <small className="text-brand-muted text-[9.5px] font-medium mt-0.5">
+              <small className="text-brand-muted text-[9px] font-medium leading-[1.4] mt-[3px]">
                 تولید و پخش لوازم ریز آشپزخانه
               </small>
             </span>
