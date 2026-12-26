@@ -8,7 +8,9 @@ import type { PaymentGateway, ShippingMethod } from "@/types/store"
 import { useCart } from "@/context/CartContext"
 import { useAuth } from "@/context/AuthContext"
 import { Breadcrumb } from "@/components/common/Breadcrumb"
+import { ReceiptUploadBox } from "@/components/checkout/ReceiptUploadBox"
 import { pccRequest } from "@/lib/pcc/client"
+import { isBankTransferMethod, uploadPaymentReceipt } from "@/lib/pcc/receipts"
 import {
   createIdempotencyKey,
   formatPrice,
@@ -23,7 +25,8 @@ export default function CheckoutPage() {
   const { user, token, selectedAddress, loginWithToken } = useAuth()
   const isGuest = !token || !user
 
-  const [guestName, setGuestName] = useState("")
+  const [guestFirstName, setGuestFirstName] = useState("")
+  const [guestLastName, setGuestLastName] = useState("")
   const [guestPhone, setGuestPhone] = useState("")
   const [guestProvince, setGuestProvince] = useState("")
   const [guestCity, setGuestCity] = useState("")
@@ -35,6 +38,8 @@ export default function CheckoutPage() {
   const [selectedShipping, setSelectedShipping] = useState("")
   const [gateways, setGateways] = useState<PaymentGateway[]>([])
   const [selectedGateway, setSelectedGateway] = useState("")
+  const [receiptFile, setReceiptFile] = useState<File | null>(null)
+  const [receiptTracking, setReceiptTracking] = useState("")
   const [error, setError] = useState("")
   const [submitting, setSubmitting] = useState(false)
   const attemptRef = useRef<{ signature: string; key: string } | null>(null)
@@ -56,6 +61,9 @@ export default function CheckoutPage() {
       .catch(() => setGateways([]))
   }, [])
 
+  const activeGatewayObj = gateways.find((g) => g.id === selectedGateway) || null
+  const isBankTransfer = isBankTransferMethod(selectedGateway)
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (items.length === 0) {
@@ -66,9 +74,14 @@ export default function CheckoutPage() {
       setError("برای ثبت سفارش واقعی، اتصال کاتالوگ به سرور لازم است.")
       return
     }
+    const cleanFirst = guestFirstName.trim()
+    const cleanLast = guestLastName.trim()
+    const fullName = `${cleanFirst} ${cleanLast}`.trim()
     const phone = normalizePhone(guestPhone)
     if (isGuest) {
-      if (!guestName.trim()) return setError("نام و نام خانوادگی را وارد کنید.")
+      if (!cleanFirst || !cleanLast) {
+        return setError("نام و نام خانوادگی را به‌صورت جداگانه وارد کنید.")
+      }
       if (!isValidIranMobile(phone)) return setError("شماره موبایل ۱۱ رقمی معتبر وارد کنید.")
       if (!guestProvince.trim() || !guestCity.trim() || !guestStreet.trim()) {
         return setError("استان، شهر و نشانی کامل تحویل را وارد کنید.")
@@ -82,7 +95,7 @@ export default function CheckoutPage() {
 
     const payload = {
       customerName: isGuest
-        ? guestName.trim()
+        ? fullName
         : `${user.firstName} ${user.lastName}`.trim() || "مشتری نورصادق",
       customerPhone: isGuest ? phone : user.phone,
       items: items.map((i) => ({
@@ -95,7 +108,7 @@ export default function CheckoutPage() {
       currency: "IRT",
       shippingAddress: isGuest
         ? {
-            recipientName: guestName.trim(),
+            recipientName: fullName,
             phone,
             province: guestProvince.trim(),
             city: guestCity.trim(),
@@ -124,9 +137,12 @@ export default function CheckoutPage() {
     setError("")
     try {
       const order = await pccRequest<{
+        id: string
         orderNumber: string
         totalAmount: string | number
+        paymentMethod?: string
         guestAuth?: { accessToken: string }
+        guestPayment?: { token: string; expiresAt: string } | null
       }>(
         "/orders",
         {
@@ -136,15 +152,54 @@ export default function CheckoutPage() {
         },
         token || undefined
       )
+
+      let activeToken = token || null
+      let autoLoggedIn = false
       if (isGuest && order.guestAuth?.accessToken) {
-        await loginWithToken(order.guestAuth.accessToken).catch(() => undefined)
+        activeToken = order.guestAuth.accessToken
+        autoLoggedIn = true
+        // ذخیره دقیق نام و نام خانوادگی تفکیک‌شده (مناسب نام‌های چندبخشی) قبل از رفرش پروفایل
+        await pccRequest(
+          "/auth/profile",
+          {
+            method: "PATCH",
+            body: JSON.stringify({ firstName: cleanFirst, lastName: cleanLast }),
+          },
+          activeToken
+        ).catch(() => undefined)
+        await loginWithToken(activeToken).catch(() => undefined)
       }
+
+      if (order.guestPayment?.token && typeof window !== "undefined") {
+        sessionStorage.setItem(`noorsadegh_guest_pay_${order.id}`, order.guestPayment.token)
+      }
+
+      let receiptState = ""
+      if (isBankTransfer && receiptFile) {
+        try {
+          await uploadPaymentReceipt({
+            orderId: order.id,
+            file: receiptFile,
+            trackingNumber: receiptTracking,
+            token: activeToken,
+            guestPaymentToken: order.guestPayment?.token || null,
+          })
+          receiptState = "uploaded"
+        } catch {
+          receiptState = "failed"
+        }
+      }
+
       clearCart()
-      router.push(
-        `/checkout/success?id=${encodeURIComponent(order.orderNumber)}&amount=${Number(
-          order.totalAmount
-        )}`
-      )
+      const nextParams = new URLSearchParams({
+        id: order.orderNumber,
+        orderId: order.id,
+        amount: String(Number(order.totalAmount)),
+        paymentMethod: selectedGateway,
+      })
+      if (autoLoggedIn) nextParams.set("autoLoggedIn", "1")
+      if (receiptState) nextParams.set("receipt", receiptState)
+      router.push(`/checkout/success?${nextParams.toString()}`)
     } catch (err) {
       setError(err instanceof Error ? err.message : "ثبت سفارش ناموفق بود")
     } finally {
@@ -193,9 +248,17 @@ export default function CheckoutPage() {
             {error && (
               <div
                 role="alert"
-                className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700"
+                className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 space-y-1.5"
               >
-                {error}
+                <p>{error}</p>
+                {isGuest && error.includes("قبلاً ثبت‌نام") && (
+                  <Link
+                    href="/auth/login?redirect=/checkout"
+                    className="inline-block font-extrabold text-brand-primary underline"
+                  >
+                    ورود به حساب کاربری
+                  </Link>
+                )}
               </div>
             )}
 
@@ -213,70 +276,111 @@ export default function CheckoutPage() {
               </div>
 
               {isGuest ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <label className="space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
-                    <span>نام و نام خانوادگی *</span>
-                    <input
-                      required
-                      autoComplete="name"
-                      value={guestName}
-                      onChange={(e) => setGuestName(e.target.value)}
-                      className="w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs outline-none focus:border-[#9BB9E2]"
-                    />
-                  </label>
-                  <label className="space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
-                    <span>شماره تماس *</span>
-                    <input
-                      required
-                      dir="ltr"
-                      type="tel"
-                      inputMode="tel"
-                      autoComplete="tel"
-                      value={guestPhone}
-                      onChange={(e) => setGuestPhone(e.target.value)}
-                      placeholder="09121234567"
-                      className="w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs text-left outline-none focus:border-[#9BB9E2]"
-                    />
-                  </label>
-                  <label className="space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
-                    <span>استان *</span>
-                    <input
-                      required
-                      value={guestProvince}
-                      onChange={(e) => setGuestProvince(e.target.value)}
-                      className="w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs outline-none focus:border-[#9BB9E2]"
-                    />
-                  </label>
-                  <label className="space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
-                    <span>شهر *</span>
-                    <input
-                      required
-                      value={guestCity}
-                      onChange={(e) => setGuestCity(e.target.value)}
-                      className="w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs outline-none focus:border-[#9BB9E2]"
-                    />
-                  </label>
-                  <label className="sm:col-span-2 space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
-                    <span>نشانی کامل *</span>
-                    <textarea
-                      required
-                      rows={3}
-                      value={guestStreet}
-                      onChange={(e) => setGuestStreet(e.target.value)}
-                      className="w-full p-3 rounded-[9px] border border-[#E1E7F0] text-xs outline-none focus:border-[#9BB9E2]"
-                    />
-                  </label>
-                  <label className="space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
-                    <span>کد پستی</span>
-                    <input
-                      dir="ltr"
-                      inputMode="numeric"
-                      value={guestPostalCode}
-                      onChange={(e) => setGuestPostalCode(e.target.value)}
-                      className="w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs text-left outline-none focus:border-[#9BB9E2]"
-                    />
-                  </label>
-                  <label className="space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
+                <div className="space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <label className="space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
+                      <span>نام *</span>
+                      <input
+                        required
+                        autoComplete="given-name"
+                        value={guestFirstName}
+                        onChange={(e) => setGuestFirstName(e.target.value)}
+                        placeholder="مثلاً علی"
+                        className="w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs outline-none focus:border-[#9BB9E2]"
+                      />
+                    </label>
+                    <label className="space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
+                      <span>نام خانوادگی *</span>
+                      <input
+                        required
+                        autoComplete="family-name"
+                        value={guestLastName}
+                        onChange={(e) => setGuestLastName(e.target.value)}
+                        placeholder="مثلاً رضایی"
+                        className="w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs outline-none focus:border-[#9BB9E2]"
+                      />
+                    </label>
+                    <label className="space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
+                      <span>شماره موبایل *</span>
+                      <input
+                        required
+                        dir="ltr"
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        value={guestPhone}
+                        onChange={(e) => setGuestPhone(e.target.value)}
+                        placeholder="09121234567"
+                        className="w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs text-left outline-none focus:border-[#9BB9E2]"
+                      />
+                    </label>
+                    <label className="space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
+                      <span>استان *</span>
+                      <input
+                        required
+                        value={guestProvince}
+                        onChange={(e) => setGuestProvince(e.target.value)}
+                        className="w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs outline-none focus:border-[#9BB9E2]"
+                      />
+                    </label>
+                    <label className="space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
+                      <span>شهر *</span>
+                      <input
+                        required
+                        value={guestCity}
+                        onChange={(e) => setGuestCity(e.target.value)}
+                        className="w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs outline-none focus:border-[#9BB9E2]"
+                      />
+                    </label>
+                    <label className="space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
+                      <span>کد پستی</span>
+                      <input
+                        dir="ltr"
+                        inputMode="numeric"
+                        value={guestPostalCode}
+                        onChange={(e) => setGuestPostalCode(e.target.value)}
+                        className="w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs text-left outline-none focus:border-[#9BB9E2]"
+                      />
+                    </label>
+                    <label className="sm:col-span-2 space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
+                      <span>نشانی کامل *</span>
+                      <textarea
+                        required
+                        rows={3}
+                        value={guestStreet}
+                        onChange={(e) => setGuestStreet(e.target.value)}
+                        className="w-full p-3 rounded-[9px] border border-[#E1E7F0] text-xs outline-none focus:border-[#9BB9E2]"
+                      />
+                    </label>
+                    <label className="sm:col-span-2 space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
+                      <span>توضیحات سفارش</span>
+                      <input
+                        value={orderNote}
+                        onChange={(e) => setOrderNote(e.target.value)}
+                        placeholder="اختیاری"
+                        className="w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs outline-none focus:border-[#9BB9E2]"
+                      />
+                    </label>
+                  </div>
+                  <p className="text-[10.5px] text-[#526780] bg-[#F4F8FF] border border-[#DCE8F8] rounded-xl px-3 py-2 leading-6">
+                    پس از ثبت سفارش، حساب کاربری شما با این شماره موبایل و نام و نام خانوادگی به‌صورت خودکار ایجاد شده و وارد حساب می‌شوید.
+                  </p>
+                </div>
+              ) : selectedAddress ? (
+                <div className="space-y-3">
+                  <div className="p-3.5 rounded-xl bg-brand-pale text-xs space-y-1">
+                    <strong className="text-brand-ink">{selectedAddress.title}</strong>
+                    <p className="text-brand-muted">
+                      {selectedAddress.province}، {selectedAddress.city}، {selectedAddress.street}
+                    </p>
+                    <Link
+                      href="/account"
+                      className="inline-block text-[11px] font-bold text-brand-primary pt-1"
+                    >
+                      تغییر نشانی
+                    </Link>
+                  </div>
+                  <label className="block space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
                     <span>توضیحات سفارش</span>
                     <input
                       value={orderNote}
@@ -285,16 +389,6 @@ export default function CheckoutPage() {
                       className="w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs outline-none focus:border-[#9BB9E2]"
                     />
                   </label>
-                </div>
-              ) : selectedAddress ? (
-                <div className="p-3.5 rounded-xl bg-brand-pale text-xs space-y-1">
-                  <strong className="text-brand-ink">{selectedAddress.title}</strong>
-                  <p className="text-brand-muted">
-                    {selectedAddress.province}، {selectedAddress.city}، {selectedAddress.street}
-                  </p>
-                  <Link href="/account" className="inline-block text-[11px] font-bold text-brand-primary pt-1">
-                    تغییر نشانی
-                  </Link>
                 </div>
               ) : (
                 <Link href="/account" className="text-xs font-bold text-brand-primary underline">
@@ -340,7 +434,7 @@ export default function CheckoutPage() {
               </div>
 
               {/* روش پرداخت */}
-              <div className="pt-3 border-t border-[#EDF1F6] space-y-2">
+              <div className="pt-3 border-t border-[#EDF1F6] space-y-2.5">
                 <h3 className="text-xs font-black text-brand-ink inline-flex items-center gap-1.5">
                   <CreditCard className="w-4 h-4 text-brand-primary" /> روش پرداخت
                 </h3>
@@ -364,10 +458,20 @@ export default function CheckoutPage() {
                           onChange={() => setSelectedGateway(gw.id)}
                           className="accent-brand-primary"
                         />
-                        {gw.name}
+                        <span>{gw.name}</span>
                       </label>
                     ))}
                   </div>
+                )}
+
+                {isBankTransfer && (
+                  <ReceiptUploadBox
+                    gateway={activeGatewayObj}
+                    file={receiptFile}
+                    trackingNumber={receiptTracking}
+                    onFileChange={setReceiptFile}
+                    onTrackingChange={setReceiptTracking}
+                  />
                 )}
               </div>
 
@@ -383,7 +487,13 @@ export default function CheckoutPage() {
                 disabled={submitting}
                 className="w-full sm:w-auto h-11 px-6 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 shadow-brand-btn"
               >
-                <span>{submitting ? "در حال ثبت سفارش..." : "ثبت نهایی سفارش"}</span>
+                <span>
+                  {submitting
+                    ? receiptFile && isBankTransfer
+                      ? "در حال ثبت سفارش و آپلود فیش..."
+                      : "در حال ثبت سفارش..."
+                    : "ثبت نهایی سفارش"}
+                </span>
                 <ArrowLeft className="w-4 h-4" />
               </button>
             </section>

@@ -105,8 +105,10 @@ export interface PaymentGateway {
   id: string
   name: string
   description?: string
+  type?: string
   cardNumber?: string
   cardholder?: string
+  iban?: string
 }
 
 export interface PccPageMeta {

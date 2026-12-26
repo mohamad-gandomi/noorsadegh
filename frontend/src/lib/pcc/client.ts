@@ -26,11 +26,12 @@ export async function pccRequestWithMeta<T>(
   token?: string
 ): Promise<{ data: T; meta?: PccPageMeta }> {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`
+  const isFormData = typeof FormData !== "undefined" && init.body instanceof FormData
   const response = await fetch(`${PCC_API}${normalizedPath}`, {
     ...init,
     cache: init.cache ?? "no-store",
     headers: {
-      ...(init.body ? { "Content-Type": "application/json" } : {}),
+      ...(init.body && !isFormData ? { "Content-Type": "application/json" } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init.headers,
     },

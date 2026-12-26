@@ -5,6 +5,7 @@ export interface CustomerOrderSummary {
   orderNumber: string
   status: string
   paymentStatus?: string
+  paymentMethod?: string
   totalAmount: string | number
   createdAt: string
   items?: Array<{

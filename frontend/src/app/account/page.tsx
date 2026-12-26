@@ -2,15 +2,19 @@
 
 import React, { useEffect, useState } from "react"
 import Link from "next/link"
-import { LogOut, MapPin, Package, Plus, Trash2, User } from "lucide-react"
+import { LogOut, MapPin, Package, Plus, Trash2, Upload, User } from "lucide-react"
 import { toast } from "sonner"
+import type { PaymentGateway } from "@/types/store"
 import { useAuth } from "@/context/AuthContext"
 import { Breadcrumb } from "@/components/common/Breadcrumb"
+import { ReceiptUploadBox } from "@/components/checkout/ReceiptUploadBox"
+import { pccRequest } from "@/lib/pcc/client"
 import {
   fetchMyOrders,
   getOrderStatusLabel,
   type CustomerOrderSummary,
 } from "@/lib/pcc/orders"
+import { isBankTransferMethod, uploadPaymentReceipt } from "@/lib/pcc/receipts"
 import { formatPrice } from "@/lib/utils"
 
 export default function AccountPage() {
@@ -29,6 +33,13 @@ export default function AccountPage() {
 
   const [orders, setOrders] = useState<CustomerOrderSummary[]>([])
   const [ordersLoading, setOrdersLoading] = useState(false)
+  const [bankGateway, setBankGateway] = useState<PaymentGateway | null>(null)
+  const [uploadingOrderId, setUploadingOrderId] = useState<string | null>(null)
+  const [receiptFile, setReceiptFile] = useState<File | null>(null)
+  const [receiptTracking, setReceiptTracking] = useState("")
+  const [receiptBusy, setReceiptBusy] = useState(false)
+  const [receiptError, setReceiptError] = useState("")
+
   const [showForm, setShowForm] = useState(false)
   const [title, setTitle] = useState("")
   const [province, setProvince] = useState("")
@@ -43,6 +54,12 @@ export default function AccountPage() {
       .then((list) => setOrders(list))
       .catch(() => setOrders([]))
       .finally(() => setOrdersLoading(false))
+
+    pccRequest<PaymentGateway[]>("/payments/gateways")
+      .then((list) => {
+        setBankGateway(list.find((g) => isBankTransferMethod(g.id)) || null)
+      })
+      .catch(() => setBankGateway(null))
   }, [token])
 
   if (!isReady) {
@@ -67,6 +84,31 @@ export default function AccountPage() {
         </Link>
       </div>
     )
+  }
+
+  const handleReceiptSubmit = async (orderId: string) => {
+    if (!receiptFile || !token) {
+      setReceiptError("ابتدا فایل فیش را انتخاب کنید.")
+      return
+    }
+    setReceiptBusy(true)
+    setReceiptError("")
+    try {
+      await uploadPaymentReceipt({
+        orderId,
+        file: receiptFile,
+        trackingNumber: receiptTracking,
+        token,
+      })
+      toast.success("فیش واریزی بارگذاری شد و در انتظار تأیید مدیریت است.")
+      setUploadingOrderId(null)
+      setReceiptFile(null)
+      setReceiptTracking("")
+    } catch (err) {
+      setReceiptError(err instanceof Error ? err.message : "بارگذاری فیش انجام نشد.")
+    } finally {
+      setReceiptBusy(false)
+    }
   }
 
   const handleAddAddress = async (e: React.FormEvent) => {
@@ -144,29 +186,79 @@ export default function AccountPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {orders.map((order) => (
-              <div
-                key={order.id}
-                className="p-4 rounded-card border border-brand-line bg-white flex items-center justify-between gap-3 text-xs"
-              >
-                <div className="space-y-1">
-                  <strong className="text-brand-ink font-black block">
-                    سفارش #{order.orderNumber}
-                  </strong>
-                  <span className="text-brand-muted block">
-                    {new Date(order.createdAt).toLocaleDateString("fa-IR")}
-                  </span>
+            {orders.map((order) => {
+              const canUploadReceipt =
+                isBankTransferMethod(order.paymentMethod) &&
+                order.paymentStatus !== "PAID" &&
+                order.status !== "CANCELLED"
+              const isOpen = uploadingOrderId === order.id
+
+              return (
+                <div
+                  key={order.id}
+                  className="p-4 rounded-card border border-brand-line bg-white space-y-3 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="space-y-1">
+                      <strong className="text-brand-ink font-black block">
+                        سفارش #{order.orderNumber}
+                      </strong>
+                      <span className="text-brand-muted block">
+                        {new Date(order.createdAt).toLocaleDateString("fa-IR")}
+                      </span>
+                    </div>
+                    <div className="text-left space-y-1">
+                      <span className="inline-block px-2 py-0.5 rounded-full bg-[#EEF4FF] text-brand-primary text-[10px] font-extrabold">
+                        {getOrderStatusLabel(order.status)}
+                      </span>
+                      <strong className="block text-brand-ink tabular-nums">
+                        {formatPrice(Number(order.totalAmount) || 0)} تومان
+                      </strong>
+                    </div>
+                  </div>
+
+                  {canUploadReceipt && (
+                    <div className="space-y-2 pt-2 border-t border-[#EDF1F6]">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUploadingOrderId(isOpen ? null : order.id)
+                          setReceiptFile(null)
+                          setReceiptTracking("")
+                          setReceiptError("")
+                        }}
+                        className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-brand-primary hover:underline"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>{isOpen ? "بستن فرم فیش" : "آپلود فیش واریزی"}</span>
+                      </button>
+
+                      {isOpen && (
+                        <div className="space-y-2">
+                          <ReceiptUploadBox
+                            compact
+                            gateway={bankGateway}
+                            file={receiptFile}
+                            trackingNumber={receiptTracking}
+                            onFileChange={setReceiptFile}
+                            onTrackingChange={setReceiptTracking}
+                            error={receiptError}
+                          />
+                          <button
+                            type="button"
+                            disabled={receiptBusy || !receiptFile}
+                            onClick={() => void handleReceiptSubmit(order.id)}
+                            className="w-full h-9 rounded-xl bg-brand-primary text-white text-xs font-extrabold disabled:opacity-50"
+                          >
+                            {receiptBusy ? "در حال ارسال..." : "ارسال فیش واریزی"}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
-                <div className="text-left space-y-1">
-                  <span className="inline-block px-2 py-0.5 rounded-full bg-[#EEF4FF] text-brand-primary text-[10px] font-extrabold">
-                    {getOrderStatusLabel(order.status)}
-                  </span>
-                  <strong className="block text-brand-ink tabular-nums">
-                    {formatPrice(Number(order.totalAmount) || 0)} تومان
-                  </strong>
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </section>
