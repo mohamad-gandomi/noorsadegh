@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
-import { ArrowLeft, FileSpreadsheet } from "lucide-react"
+import { ArrowLeft, Handshake } from "lucide-react"
 import { useCatalog } from "@/context/CatalogContext"
 import { MobileProductCard } from "@/components/product/MobileProductCard"
 import { formatPrice } from "@/lib/utils"
@@ -125,11 +125,11 @@ export function MobileHome() {
             )
           })}
 
-          <Link href="/quick-order" className="flex flex-col items-center">
+          <Link href="/contact#partner-inquiry" className="flex flex-col items-center">
             <div className="w-full aspect-square rounded-[15px] bg-brand-pale border border-brand-primary/30 text-brand-primary grid place-items-center">
-              <FileSpreadsheet className="w-6 h-6" />
+              <Handshake className="w-6 h-6" />
             </div>
-            <span className="text-[10.5px] mt-1 font-extrabold text-brand-primary">سفارش CSV</span>
+            <span className="text-[10.5px] mt-1 font-extrabold text-brand-primary">همکاری</span>
           </Link>
         </div>
       </section>

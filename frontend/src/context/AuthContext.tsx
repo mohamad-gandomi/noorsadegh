@@ -18,6 +18,7 @@ interface AuthContextValue {
   selectedAddress: UserAddress | null
   sendOtp: (phone: string) => Promise<{ devCode?: string }>
   verifyOtp: (code: string) => Promise<void>
+  loginWithPassword: (identifier: string, password: string) => Promise<void>
   loginWithToken: (accessToken: string) => Promise<void>
   updateProfile: (profile: Partial<UserProfile>) => Promise<void>
   addAddress: (addr: Omit<UserAddress, "id">) => Promise<void>
@@ -80,6 +81,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       body: JSON.stringify({ phone: pendingPhone, code: latinDigits(code).trim() }),
     })
     await applySession(result.accessToken, pendingPhone)
+  }
+
+  const loginWithPassword = async (identifier: string, password: string) => {
+    const cleanId = latinDigits(identifier).trim()
+    const normalized = /^0?9\d{9}$/.test(cleanId.replace(/[\s\-()]/g, ""))
+      ? normalizePhone(cleanId)
+      : cleanId
+    const result = await pccRequest<{ accessToken: string; user?: PccUserRaw }>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email: normalized, password }),
+    })
+    await applySession(result.accessToken, normalized)
   }
 
   const loginWithToken = async (accessToken: string) => {
@@ -170,6 +183,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         selectedAddress,
         sendOtp,
         verifyOtp,
+        loginWithPassword,
         loginWithToken,
         updateProfile,
         addAddress,

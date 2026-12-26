@@ -17,6 +17,7 @@ import {
 import { useCatalog } from "@/context/CatalogContext"
 import { DesktopProductCard } from "@/components/product/DesktopProductCard"
 import { BLOG_ARTICLES } from "@/data/blog"
+import { fetchBlogPosts, type LiveBlogPost } from "@/lib/pcc/blog"
 
 const HERO_SLIDES = [
   {
@@ -41,10 +42,10 @@ const HERO_SLIDES = [
     eyebrow: "ویژه فروشگاه‌ها و کسب‌وکارها",
     title: "خرید عمده آسان،",
     highlight: "قیمت مناسب همکاران",
-    subtitle: "از انتخاب محصولات پرکاربرد تا سفارش سریع با CSV و اسکن QR، همراه شما هستیم.",
+    subtitle: "برای دریافت لیست قیمت همکاری، مشاوره خرید عمده و هماهنگی ارسال در سراسر ایران کنار شما هستیم.",
     image: "/images/product-cookware.jpg",
-    ctaHref: "/quick-order",
-    ctaLabel: "سفارش سریع (CSV)",
+    ctaHref: "/contact#partner-inquiry",
+    ctaLabel: "درخواست همکاری",
   },
 ]
 
@@ -68,6 +69,13 @@ export function DesktopHome() {
   const { products, categories, status, refresh } = useCatalog()
   const [slideIndex, setSlideIndex] = useState(0)
   const [playing, setPlaying] = useState(true)
+  const [blogPosts, setBlogPosts] = useState<LiveBlogPost[]>([])
+
+  useEffect(() => {
+    fetchBlogPosts(3)
+      .then((list) => setBlogPosts(list))
+      .catch(() => setBlogPosts([]))
+  }, [])
 
   useEffect(() => {
     if (!playing) return
@@ -440,7 +448,7 @@ export function DesktopHome() {
           </Link>
         </div>
         <div className="grid grid-cols-3 gap-4">
-          {BLOG_ARTICLES.map((post) => (
+          {(blogPosts.length > 0 ? blogPosts : BLOG_ARTICLES).map((post) => (
             <article key={post.slug} className="rounded-card border border-brand-line overflow-hidden bg-white hover:-translate-y-1 hover:shadow-brand transition-all">
               <Link href={`/blog/${post.slug}`} className="relative block h-[170px] overflow-hidden bg-brand-soft">
                 <Image src={post.image} alt={post.title} fill sizes="400px" className="object-cover" />
@@ -472,15 +480,15 @@ export function DesktopHome() {
           <span className="text-[#BFD8FA] text-[11.5px] font-bold">همکاری با نورصادق</span>
           <h2 className="text-[25px] font-black mt-1">همین امروز همکار ما شوید</h2>
           <p className="text-white/75 text-[12px] mt-1">
-            برای دریافت قیمت همکاری و ثبت سفارش سریع با فایل CSV یا کد QR اقدام کنید.
+            برای دریافت قیمت همکاری و هماهنگی خرید عمده، درخواست خود را ثبت کنید تا با شما تماس بگیریم.
           </p>
         </div>
         <div className="flex items-center gap-3 shrink-0">
           <Link
-            href="/quick-order"
+            href="/contact#partner-inquiry"
             className="h-11 px-5 rounded-xl bg-white text-brand-primary text-[13px] font-extrabold inline-flex items-center gap-2 hover:bg-brand-soft transition-colors"
           >
-            سفارش سریع <ArrowLeft className="w-4 h-4" />
+            درخواست همکاری <ArrowLeft className="w-4 h-4" />
           </Link>
           <Link
             href="/contact"

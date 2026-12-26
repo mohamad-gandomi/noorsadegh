@@ -1,15 +1,23 @@
 "use client"
 
-import React, { useState } from "react"
+import React, { useEffect, useState } from "react"
 import Link from "next/link"
-import { LogOut, MapPin, Plus, Trash2, User } from "lucide-react"
+import { LogOut, MapPin, Package, Plus, Trash2, User } from "lucide-react"
 import { toast } from "sonner"
 import { useAuth } from "@/context/AuthContext"
+import { Breadcrumb } from "@/components/common/Breadcrumb"
+import {
+  fetchMyOrders,
+  getOrderStatusLabel,
+  type CustomerOrderSummary,
+} from "@/lib/pcc/orders"
+import { formatPrice } from "@/lib/utils"
 
 export default function AccountPage() {
   const {
     isLoggedIn,
     isReady,
+    token,
     user,
     addresses,
     selectedAddress,
@@ -19,12 +27,23 @@ export default function AccountPage() {
     logout,
   } = useAuth()
 
+  const [orders, setOrders] = useState<CustomerOrderSummary[]>([])
+  const [ordersLoading, setOrdersLoading] = useState(false)
   const [showForm, setShowForm] = useState(false)
   const [title, setTitle] = useState("")
   const [province, setProvince] = useState("")
   const [city, setCity] = useState("")
   const [street, setStreet] = useState("")
   const [postalCode, setPostalCode] = useState("")
+
+  useEffect(() => {
+    if (!token) return
+    setOrdersLoading(true)
+    fetchMyOrders(token)
+      .then((list) => setOrders(list))
+      .catch(() => setOrders([]))
+      .finally(() => setOrdersLoading(false))
+  }, [token])
 
   if (!isReady) {
     return <div className="p-10 text-center text-xs text-brand-muted">در حال بارگذاری...</div>
@@ -44,7 +63,7 @@ export default function AccountPage() {
           href="/auth/login?redirect=/account"
           className="inline-flex h-11 px-6 items-center rounded-xl bg-brand-primary text-white text-sm font-extrabold"
         >
-          ورود با شماره موبایل
+          ورود به حساب همکاران
         </Link>
       </div>
     )
@@ -77,6 +96,8 @@ export default function AccountPage() {
 
   return (
     <div className="max-w-site mx-auto px-3.5 lg:px-6 pt-5 pb-24 space-y-6">
+      <Breadcrumb items={[{ label: "خانه", href: "/" }, { label: "حساب کاربری" }]} />
+
       <div className="p-5 rounded-card border border-brand-line bg-brand-pale/60 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-2xl bg-brand-primary text-white grid place-items-center shrink-0">
@@ -87,7 +108,7 @@ export default function AccountPage() {
               {user.firstName || user.lastName ? `${user.firstName} ${user.lastName}` : "کاربر گرامی"}
             </h1>
             <p dir="ltr" className="text-xs font-mono text-brand-muted text-right">
-              {user.phone}
+              {user.phone || user.email}
             </p>
           </div>
         </div>
@@ -101,6 +122,56 @@ export default function AccountPage() {
         </button>
       </div>
 
+      {/* سفارش‌های من */}
+      <section className="space-y-3">
+        <h2 className="text-sm font-black text-brand-ink inline-flex items-center gap-1.5">
+          <Package className="w-4 h-4 text-brand-primary" /> سفارش‌های من
+        </h2>
+
+        {ordersLoading ? (
+          <p className="p-5 rounded-card border border-brand-line text-center text-xs text-brand-muted">
+            در حال دریافت سفارش‌ها...
+          </p>
+        ) : orders.length === 0 ? (
+          <div className="p-6 rounded-card border border-dashed border-brand-line text-center space-y-2">
+            <p className="text-xs text-brand-muted">هنوز سفارشی در حساب شما ثبت نشده است.</p>
+            <Link
+              href="/products"
+              className="inline-flex h-9 px-4 items-center rounded-xl bg-brand-primary text-white text-xs font-bold"
+            >
+              مشاهده فروشگاه
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {orders.map((order) => (
+              <div
+                key={order.id}
+                className="p-4 rounded-card border border-brand-line bg-white flex items-center justify-between gap-3 text-xs"
+              >
+                <div className="space-y-1">
+                  <strong className="text-brand-ink font-black block">
+                    سفارش #{order.orderNumber}
+                  </strong>
+                  <span className="text-brand-muted block">
+                    {new Date(order.createdAt).toLocaleDateString("fa-IR")}
+                  </span>
+                </div>
+                <div className="text-left space-y-1">
+                  <span className="inline-block px-2 py-0.5 rounded-full bg-[#EEF4FF] text-brand-primary text-[10px] font-extrabold">
+                    {getOrderStatusLabel(order.status)}
+                  </span>
+                  <strong className="block text-brand-ink tabular-nums">
+                    {formatPrice(Number(order.totalAmount) || 0)} تومان
+                  </strong>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* نشانی‌ها */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-black text-brand-ink inline-flex items-center gap-1.5">
@@ -116,13 +187,49 @@ export default function AccountPage() {
         </div>
 
         {showForm && (
-          <form onSubmit={handleAddAddress} className="p-4 rounded-card border border-brand-line bg-white grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="عنوان (مثلاً فروشگاه / انبار) *" className="h-10 px-3 rounded-xl border border-brand-line text-xs" />
-            <input required value={province} onChange={(e) => setProvince(e.target.value)} placeholder="استان *" className="h-10 px-3 rounded-xl border border-brand-line text-xs" />
-            <input required value={city} onChange={(e) => setCity(e.target.value)} placeholder="شهر *" className="h-10 px-3 rounded-xl border border-brand-line text-xs" />
-            <input dir="ltr" value={postalCode} onChange={(e) => setPostalCode(e.target.value)} placeholder="کد پستی" className="h-10 px-3 rounded-xl border border-brand-line text-xs text-left" />
-            <input required value={street} onChange={(e) => setStreet(e.target.value)} placeholder="نشانی کامل *" className="sm:col-span-2 h-10 px-3 rounded-xl border border-brand-line text-xs" />
-            <button type="submit" className="sm:col-span-2 h-10 rounded-xl bg-brand-primary text-white text-xs font-extrabold">
+          <form
+            onSubmit={handleAddAddress}
+            className="p-4 rounded-card border border-brand-line bg-white grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+          >
+            <input
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="عنوان (مثلاً فروشگاه / انبار) *"
+              className="h-10 px-3 rounded-xl border border-brand-line text-xs"
+            />
+            <input
+              required
+              value={province}
+              onChange={(e) => setProvince(e.target.value)}
+              placeholder="استان *"
+              className="h-10 px-3 rounded-xl border border-brand-line text-xs"
+            />
+            <input
+              required
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              placeholder="شهر *"
+              className="h-10 px-3 rounded-xl border border-brand-line text-xs"
+            />
+            <input
+              dir="ltr"
+              value={postalCode}
+              onChange={(e) => setPostalCode(e.target.value)}
+              placeholder="کد پستی"
+              className="h-10 px-3 rounded-xl border border-brand-line text-xs text-left"
+            />
+            <input
+              required
+              value={street}
+              onChange={(e) => setStreet(e.target.value)}
+              placeholder="نشانی کامل *"
+              className="sm:col-span-2 h-10 px-3 rounded-xl border border-brand-line text-xs"
+            />
+            <button
+              type="submit"
+              className="sm:col-span-2 h-10 rounded-xl bg-brand-primary text-white text-xs font-extrabold"
+            >
               ذخیره نشانی
             </button>
           </form>
@@ -146,7 +253,9 @@ export default function AccountPage() {
                 >
                   <div className="space-y-1 text-xs">
                     <strong className="text-brand-ink">{addr.title}</strong>
-                    <p className="text-brand-muted">{addr.province}، {addr.city}، {addr.street}</p>
+                    <p className="text-brand-muted">
+                      {addr.province}، {addr.city}، {addr.street}
+                    </p>
                   </div>
                   <button
                     type="button"

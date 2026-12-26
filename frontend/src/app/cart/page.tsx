@@ -3,13 +3,15 @@
 import React from "react"
 import Link from "next/link"
 import Image from "next/image"
-import { ArrowLeft, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react"
+import { ArrowLeft, Minus, Plus, ShoppingCart, Trash2 } from "lucide-react"
 import { useCart } from "@/context/CartContext"
+import { Breadcrumb } from "@/components/common/Breadcrumb"
 import { formatPrice } from "@/lib/utils"
 
 export default function CartPage() {
   const {
     items,
+    totalQuantity,
     subtotal,
     savings,
     pricingError,
@@ -19,154 +21,206 @@ export default function CartPage() {
   } = useCart()
 
   return (
-    <div className="max-w-site mx-auto px-3.5 lg:px-6 pt-5 lg:pt-8 pb-28 lg:pb-10 space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <span className="text-[11px] font-extrabold text-brand-primary block">سبد سفارش</span>
-          <h1 className="text-[20px] lg:text-[26px] font-black text-brand-ink">سبد خرید</h1>
-        </div>
-        {items.length > 0 && (
-          <button
-            type="button"
-            onClick={clearCart}
-            className="text-xs font-bold text-rose-600 hover:underline"
-          >
-            پاک کردن سبد
-          </button>
-        )}
-      </div>
+    <div className="max-w-site mx-auto px-3.5 lg:px-6 pt-5 lg:pt-7 pb-28 lg:pb-12">
+      <Breadcrumb items={[{ label: "خانه", href: "/" }, { label: "سبد خرید" }]} />
+
+      <header className="mb-6 space-y-1">
+        <span className="text-[11px] font-extrabold text-brand-primary block">مرور سفارش</span>
+        <h1 className="text-[24px] lg:text-[34px] font-black text-brand-ink leading-tight">
+          سبد خرید
+        </h1>
+        <p className="text-[12px] lg:text-[13px] text-brand-muted">
+          تعداد اقلام را تغییر دهید یا پیش از ادامه، فهرست سفارش خود را مرور کنید.
+        </p>
+      </header>
 
       {pricingError && (
-        <p role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+        <p
+          role="alert"
+          className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700"
+        >
           {pricingError}
         </p>
       )}
 
-      {items.length === 0 ? (
-        <div className="p-12 rounded-[20px] border border-dashed border-brand-line bg-brand-pale text-center space-y-3">
-          <ShoppingBag className="w-10 h-10 text-brand-primary mx-auto opacity-70" />
-          <p className="text-sm font-extrabold text-brand-ink">سبد خرید شما خالی است</p>
-          <p className="text-xs text-brand-muted">
-            می‌توانید از فروشگاه یا بخش سفارش سریع (CSV) محصولات را اضافه کنید.
-          </p>
-          <div className="flex items-center justify-center gap-2 pt-2">
-            <Link
-              href="/products"
-              className="h-10 px-5 rounded-xl bg-brand-primary text-white text-xs font-extrabold inline-flex items-center gap-1.5"
-            >
-              <span>مشاهده محصولات</span>
-              <ArrowLeft className="w-4 h-4" />
-            </Link>
-            <Link
-              href="/quick-order"
-              className="h-10 px-4 rounded-xl border border-brand-line bg-white text-brand-ink text-xs font-bold inline-flex items-center"
-            >
-              سفارش سریع
-            </Link>
-          </div>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
-          <div className="space-y-3">
-            {items.map((item) => {
-              const unit =
-                item.variant?.price ?? item.product.salePrice ?? item.product.basePrice
-              return (
-                <article
-                  key={`${item.product.id}-${item.variant?.id || "default"}`}
-                  className="p-3.5 rounded-card border border-brand-line bg-white flex items-center gap-3.5"
+      <div
+        className={`grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_330px] items-start gap-5 ${
+          items.length === 0 ? "opacity-95" : ""
+        }`}
+      >
+        <section aria-label="اقلام سبد خرید">
+          {items.length === 0 ? (
+            <div className="p-11 rounded-[16px] border border-dashed border-[#C7D8F1] bg-brand-pale flex flex-col items-center gap-2.5 text-center">
+              <ShoppingCart className="w-10 h-10 text-[#7FA6DC]" />
+              <h2 className="text-[17px] font-black text-brand-ink">سبد خریدتان خالی است</h2>
+              <p className="text-xs text-[#7D8BA0]">
+                از فروشگاه، محصولات موردنیازتان را به سبد اضافه کنید یا درخواست همکاری ثبت کنید.
+              </p>
+              <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+                <Link
+                  href="/products"
+                  className="h-10 px-5 rounded-xl bg-brand-primary text-white text-xs font-extrabold inline-flex items-center gap-1.5"
                 >
-                  <div className="relative w-20 h-20 rounded-xl overflow-hidden bg-brand-pale shrink-0">
-                    <Image
-                      src={item.variant?.image || item.product.image}
-                      alt={item.product.title}
-                      fill
-                      sizes="80px"
-                      className="object-cover"
-                    />
-                  </div>
-                  <div className="flex-1 min-w-0 space-y-1">
-                    <Link
-                      href={`/products/${encodeURIComponent(item.product.slug)}`}
-                      className="text-sm font-extrabold text-brand-ink line-clamp-1"
-                    >
-                      {item.product.title}
-                    </Link>
-                    {item.variant && (
-                      <p className="text-[11px] text-brand-muted">{item.variant.name}</p>
-                    )}
-                    <p className="text-xs font-bold text-brand-primary tabular-nums">
-                      {formatPrice(unit)} تومان
-                    </p>
-                  </div>
-                  <div className="flex flex-col items-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => removeItem(item.product.id, item.variant?.id)}
-                      aria-label="حذف"
-                      className="text-brand-muted hover:text-rose-600 p-1"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                    <div className="flex items-center gap-1.5 border border-brand-line rounded-xl p-0.5 bg-brand-pale">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateQuantity(item.product.id, item.quantity - 1, item.variant?.id)
-                        }
-                        className="w-7 h-7 rounded-lg bg-white grid place-items-center text-brand-ink"
-                      >
-                        <Minus className="w-3.5 h-3.5" />
-                      </button>
-                      <span className="min-w-[28px] text-center text-xs font-black tabular-nums">
-                        {item.quantity.toLocaleString("fa-IR")}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateQuantity(item.product.id, item.quantity + 1, item.variant?.id)
-                        }
-                        className="w-7 h-7 rounded-lg bg-brand-primary grid place-items-center text-white"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              )
-            })}
-          </div>
-
-          <aside className="p-5 rounded-card border border-brand-line bg-brand-pale/60 space-y-4">
-            <h2 className="text-sm font-black text-brand-ink">خلاصه سفارش</h2>
-            <div className="space-y-2 text-xs">
-              <div className="flex justify-between">
-                <span className="text-brand-muted">جمع کالاها</span>
-                <span className="font-bold tabular-nums">{formatPrice(subtotal + savings)} تومان</span>
-              </div>
-              {savings > 0 && (
-                <div className="flex justify-between text-brand-stock">
-                  <span>تخفیف عمده / ویژه</span>
-                  <span className="font-extrabold tabular-nums">-{formatPrice(savings)} تومان</span>
-                </div>
-              )}
-              <div className="flex justify-between pt-3 border-t border-brand-line text-sm">
-                <span className="font-extrabold text-brand-ink">مبلغ قابل پرداخت</span>
-                <strong className="font-black text-brand-primary tabular-nums">
-                  {formatPrice(subtotal)} تومان
-                </strong>
+                  <span>رفتن به فروشگاه</span>
+                  <ArrowLeft className="w-4 h-4" />
+                </Link>
+                <Link
+                  href="/contact#partner-inquiry"
+                  className="h-10 px-4 rounded-xl border border-brand-line bg-white text-brand-ink text-xs font-bold inline-flex items-center"
+                >
+                  درخواست همکاری
+                </Link>
               </div>
             </div>
-            <Link
-              href="/checkout"
-              className="w-full h-12 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-sm font-extrabold flex items-center justify-center gap-2 shadow-brand-btn"
+          ) : (
+            <div className="flex flex-col gap-3">
+              {items.map((item) => {
+                const unit =
+                  item.variant?.price ?? item.product.salePrice ?? item.product.basePrice
+                return (
+                  <article
+                    key={`${item.product.id}-${item.variant?.id || "default"}`}
+                    className="p-3.5 rounded-[15px] border border-brand-line bg-white grid grid-cols-[78px_minmax(0,1fr)] sm:grid-cols-[94px_minmax(0,1fr)_auto] items-center gap-3.5"
+                  >
+                    <Link
+                      href={`/products/${encodeURIComponent(item.product.slug)}`}
+                      className="relative w-[78px] h-[78px] sm:w-[94px] sm:h-[94px] rounded-[11px] overflow-hidden bg-[#F2F6FD]"
+                    >
+                      <Image
+                        src={item.variant?.image || item.product.image}
+                        alt={item.product.title}
+                        fill
+                        sizes="94px"
+                        className="object-cover"
+                      />
+                    </Link>
+
+                    <div className="min-w-0 space-y-1">
+                      <span className="text-[10px] text-[#96A2B2] block">
+                        کد: {item.variant?.sku || item.product.sku}
+                      </span>
+                      <h2 className="text-[13px] lg:text-[14px] font-extrabold text-brand-ink leading-snug line-clamp-2">
+                        <Link
+                          href={`/products/${encodeURIComponent(item.product.slug)}`}
+                          className="hover:text-brand-primary transition-colors"
+                        >
+                          {item.product.title}
+                        </Link>
+                      </h2>
+                      {item.variant && (
+                        <p className="text-[11px] text-[#8390A3]">{item.variant.name}</p>
+                      )}
+                      <p className="text-[12px] font-black text-brand-primary tabular-nums">
+                        {formatPrice(unit)} تومان
+                      </p>
+                    </div>
+
+                    <div className="col-span-2 sm:col-span-1 flex sm:flex-col items-center sm:items-end justify-between gap-2">
+                      <div className="min-h-[34px] p-1 rounded-[9px] border border-[#DCE6F3] bg-[#F7F9FC] flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateQuantity(item.product.id, item.quantity + 1, item.variant?.id)
+                          }
+                          aria-label="افزایش تعداد"
+                          className="w-7 h-7 rounded-[7px] bg-brand-primary text-white grid place-items-center"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                        <output className="min-w-[24px] text-center text-xs font-extrabold text-brand-ink tabular-nums">
+                          {item.quantity.toLocaleString("fa-IR")}
+                        </output>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateQuantity(item.product.id, item.quantity - 1, item.variant?.id)
+                          }
+                          aria-label="کاهش تعداد"
+                          className="w-7 h-7 rounded-[7px] bg-[#E8F0FC] text-brand-primary grid place-items-center"
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => removeItem(item.product.id, item.variant?.id)}
+                        className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#B45561] hover:text-[#8E303D]"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>حذف</span>
+                      </button>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          )}
+        </section>
+
+        <aside className="lg:sticky lg:top-[152px] p-5 rounded-[15px] border border-brand-line bg-white shadow-[0_10px_28px_rgba(15,42,82,0.045)] space-y-3">
+          <h2 className="text-[15px] font-black text-brand-ink">خلاصه سفارش</h2>
+          <div className="space-y-2 text-[11.5px]">
+            <div className="flex items-center justify-between text-[#7D899A]">
+              <span>تعداد کالا</span>
+              <strong className="text-brand-ink font-extrabold tabular-nums">
+                {totalQuantity.toLocaleString("fa-IR")}
+              </strong>
+            </div>
+            <div className="flex items-center justify-between text-[#7D899A]">
+              <span>جمع اقلام</span>
+              <strong className="text-brand-ink font-extrabold tabular-nums">
+                {formatPrice(subtotal + savings)} تومان
+              </strong>
+            </div>
+            {savings > 0 && (
+              <div className="flex items-center justify-between text-brand-stock">
+                <span>تخفیف عمده / ویژه</span>
+                <strong className="font-extrabold tabular-nums">
+                  -{formatPrice(savings)} تومان
+                </strong>
+              </div>
+            )}
+            <div className="flex items-center justify-between text-[#7D899A]">
+              <span>هزینه ارسال</span>
+              <span>پس از هماهنگی</span>
+            </div>
+            <div className="pt-3 mt-2 border-t border-[#EDF0F5] flex items-center justify-between">
+              <span className="text-xs font-extrabold text-brand-ink">جمع کالاها</span>
+              <strong className="text-[17px] font-black text-brand-primary tabular-nums">
+                {formatPrice(subtotal)} تومان
+              </strong>
+            </div>
+          </div>
+
+          <Link
+            href="/checkout"
+            aria-disabled={items.length === 0}
+            className={`w-full h-11 rounded-xl text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors ${
+              items.length === 0
+                ? "bg-brand-primary/40 pointer-events-none"
+                : "bg-brand-primary hover:bg-brand-primary-hover shadow-brand-btn"
+            }`}
+          >
+            <span>ادامه به ثبت سفارش</span>
+            <ArrowLeft className="w-4 h-4" />
+          </Link>
+
+          {items.length > 0 && (
+            <button
+              type="button"
+              onClick={clearCart}
+              className="w-full h-9 rounded-xl border border-rose-200 bg-rose-50/40 text-rose-700 text-[11px] font-bold hover:bg-rose-50 transition-colors"
             >
-              <span>ادامه و ثبت سفارش</span>
-              <ArrowLeft className="w-4 h-4" />
-            </Link>
-          </aside>
-        </div>
-      )}
+              خالی‌کردن سبد
+            </button>
+          )}
+
+          <p className="text-[10px] text-[#8B97A8] leading-6">
+            هزینه و زمان ارسال با توجه به مقصد و حجم سفارش، پیش از نهایی‌شدن با شما هماهنگ می‌شود.
+          </p>
+        </aside>
+      </div>
     </div>
   )
 }

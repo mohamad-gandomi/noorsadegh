@@ -99,7 +99,7 @@ export function DesktopMegaMenu({ onClose }: { onClose: () => void }) {
         </div>
 
         <Link
-          href="/contact"
+          href="/contact#partner-inquiry"
           onClick={onClose}
           className="p-3 rounded-xl border border-[#E4EDFB] bg-gradient-to-l from-brand-pale to-brand-soft flex items-center gap-3"
         >

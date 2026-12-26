@@ -3,7 +3,7 @@
 import React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { FileSpreadsheet, Grid2X2, Home, ShoppingCart, User } from "lucide-react"
+import { Grid2X2, Handshake, Home, ShoppingCart, User } from "lucide-react"
 import { useCart } from "@/context/CartContext"
 import { useAuth } from "@/context/AuthContext"
 
@@ -16,7 +16,7 @@ export function MobileBottomNav() {
     { href: "/", label: "خانه", icon: Home },
     { href: "/products", label: "فروشگاه", icon: Grid2X2 },
     { href: "/cart", label: "سبد خرید", icon: ShoppingCart, badge: totalQuantity },
-    { href: "/quick-order", label: "سفارش سریع", icon: FileSpreadsheet },
+    { href: "/contact#partner-inquiry", label: "همکاری", icon: Handshake },
     { href: isLoggedIn ? "/account" : "/auth/login", label: "حساب من", icon: User },
   ]
 

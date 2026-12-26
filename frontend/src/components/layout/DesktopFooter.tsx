@@ -56,17 +56,17 @@ export function DesktopFooter() {
         <div className="flex flex-col gap-2 text-[11px] text-[#9EB0C9]">
           <h3 className="text-white text-[13.5px] font-extrabold mb-1.5">دسترسی سریع</h3>
           <Link href="/products" className="hover:text-white transition-colors">فروشگاه</Link>
-          <Link href="/quick-order" className="hover:text-white transition-colors">سفارش سریع (CSV)</Link>
+          <Link href="/products?sort=popular" className="hover:text-white transition-colors">پرفروش‌ترین‌ها</Link>
+          <Link href="/contact#partner-inquiry" className="hover:text-white transition-colors">درخواست همکاری</Link>
           <Link href="/blog" className="hover:text-white transition-colors">مجله نورصادق</Link>
-          <Link href="/contact" className="hover:text-white transition-colors">درخواست همکاری</Link>
         </div>
 
         <div className="flex flex-col gap-2 text-[11px] text-[#9EB0C9]">
           <h3 className="text-white text-[13.5px] font-extrabold mb-1.5">راهنمای خرید</h3>
           <Link href="/cart" className="hover:text-white transition-colors">سبد خرید</Link>
-          <Link href="/checkout" className="hover:text-white transition-colors">ثبت سفارش</Link>
+          <Link href="/checkout" className="hover:text-white transition-colors">ثبت درخواست سفارش</Link>
           <Link href="/auth/login" className="hover:text-white transition-colors">ورود همکاران</Link>
-          <Link href="/account" className="hover:text-white transition-colors">حساب کاربری</Link>
+          <Link href="/contact" className="hover:text-white transition-colors">سؤالات و پشتیبانی</Link>
         </div>
 
         <div className="flex flex-col gap-2.5 text-[11px] text-[#9EB0C9]">

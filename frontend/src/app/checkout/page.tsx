@@ -3,10 +3,11 @@
 import React, { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ArrowRight, CreditCard, MapPin, Truck } from "lucide-react"
+import { ArrowLeft, CreditCard, ShieldCheck, ShoppingCart, Truck } from "lucide-react"
 import type { PaymentGateway, ShippingMethod } from "@/types/store"
 import { useCart } from "@/context/CartContext"
 import { useAuth } from "@/context/AuthContext"
+import { Breadcrumb } from "@/components/common/Breadcrumb"
 import { pccRequest } from "@/lib/pcc/client"
 import {
   createIdempotencyKey,
@@ -28,6 +29,7 @@ export default function CheckoutPage() {
   const [guestCity, setGuestCity] = useState("")
   const [guestStreet, setGuestStreet] = useState("")
   const [guestPostalCode, setGuestPostalCode] = useState("")
+  const [orderNote, setOrderNote] = useState("")
 
   const [shippingMethods, setShippingMethods] = useState<ShippingMethod[]>([])
   const [selectedShipping, setSelectedShipping] = useState("")
@@ -61,7 +63,7 @@ export default function CheckoutPage() {
       return
     }
     if (items.some((item) => !item.product.pccId)) {
-      setError("برای ثبت سفارش واقعی، اتصال کاتالوگ به سرور PCC لازم است.")
+      setError("برای ثبت سفارش واقعی، اتصال کاتالوگ به سرور لازم است.")
       return
     }
     const phone = normalizePhone(guestPhone)
@@ -89,6 +91,7 @@ export default function CheckoutPage() {
       })),
       paymentMethod: selectedGateway,
       ...(selectedShipping ? { shippingMethod: selectedShipping } : {}),
+      ...(orderNote.trim() ? { notes: orderNote.trim() } : {}),
       currency: "IRT",
       shippingAddress: isGuest
         ? {
@@ -101,7 +104,8 @@ export default function CheckoutPage() {
             country: "Iran",
           }
         : {
-            recipientName: selectedAddress!.recipientName || `${user.firstName} ${user.lastName}`.trim(),
+            recipientName:
+              selectedAddress!.recipientName || `${user.firstName} ${user.lastName}`.trim(),
             phone: selectedAddress!.recipientPhone || user.phone,
             province: selectedAddress!.province,
             city: selectedAddress!.city,
@@ -137,7 +141,9 @@ export default function CheckoutPage() {
       }
       clearCart()
       router.push(
-        `/checkout/success?id=${encodeURIComponent(order.orderNumber)}&amount=${Number(order.totalAmount)}`
+        `/checkout/success?id=${encodeURIComponent(order.orderNumber)}&amount=${Number(
+          order.totalAmount
+        )}`
       )
     } catch (err) {
       setError(err instanceof Error ? err.message : "ثبت سفارش ناموفق بود")
@@ -147,199 +153,293 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="max-w-site mx-auto px-3.5 lg:px-6 pt-5 pb-24 space-y-5">
-      <div className="flex items-center gap-3">
-        <Link
-          href="/cart"
-          className="w-9 h-9 rounded-xl border border-brand-line grid place-items-center text-brand-ink"
-        >
-          <ArrowRight className="w-4 h-4" />
-        </Link>
-        <h1 className="text-[18px] lg:text-[24px] font-black text-brand-ink">تکمیل سفارش</h1>
-      </div>
+    <div className="max-w-site mx-auto px-3.5 lg:px-6 pt-5 lg:pt-7 pb-24 lg:pb-12">
+      <Breadcrumb
+        items={[
+          { label: "خانه", href: "/" },
+          { label: "سبد خرید", href: "/cart" },
+          { label: "ثبت سفارش" },
+        ]}
+      />
 
-      {error && (
-        <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
-          {error}
+      <header className="mb-6 space-y-1">
+        <span className="text-[11px] font-extrabold text-brand-primary block">
+          یک گام تا هماهنگی خرید
+        </span>
+        <h1 className="text-[24px] lg:text-[34px] font-black text-brand-ink leading-tight">
+          ثبت درخواست سفارش
+        </h1>
+        <p className="text-[12px] lg:text-[13px] text-brand-muted">
+          اطلاعات تماس و نشانی تحویل را وارد کنید تا سفارش شما به‌صورت مستقیم ثبت شود.
+        </p>
+      </header>
+
+      {items.length === 0 ? (
+        <div className="p-11 rounded-[16px] border border-dashed border-[#C7D8F1] bg-brand-pale flex flex-col items-center gap-2.5 text-center">
+          <ShoppingCart className="w-10 h-10 text-[#7FA6DC]" />
+          <h2 className="text-[17px] font-black text-brand-ink">سبد خرید خالی است</h2>
+          <p className="text-xs text-[#7D8BA0]">برای ادامه، ابتدا محصولی به سبد خرید اضافه کنید.</p>
+          <Link
+            href="/products"
+            className="mt-2 h-10 px-5 rounded-xl bg-brand-primary text-white text-xs font-extrabold inline-flex items-center gap-1.5"
+          >
+            <span>رفتن به فروشگاه</span>
+            <ArrowLeft className="w-4 h-4" />
+          </Link>
         </div>
-      )}
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_330px] items-start gap-5">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {error && (
+              <div
+                role="alert"
+                className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700"
+              >
+                {error}
+              </div>
+            )}
 
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
-        <div className="space-y-4">
-          {/* نشانی تحویل */}
-          <section className="p-4 rounded-card border border-brand-line bg-white space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-extrabold text-brand-ink inline-flex items-center gap-1.5">
-                <MapPin className="w-4 h-4 text-brand-primary" /> اطلاعات تحویل
-              </h2>
-              {isGuest && (
-                <Link href="/auth/login?redirect=/checkout" className="text-[11px] font-bold text-brand-primary">
-                  ورود به حساب
+            <section className="p-5 rounded-[15px] border border-brand-line bg-white space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-[15px] font-black text-brand-ink">اطلاعات تحویل و تماس</h2>
+                {isGuest && (
+                  <Link
+                    href="/auth/login?redirect=/checkout"
+                    className="text-[11px] font-extrabold text-brand-primary hover:underline"
+                  >
+                    ورود به حساب همکاران
+                  </Link>
+                )}
+              </div>
+
+              {isGuest ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <label className="space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
+                    <span>نام و نام خانوادگی *</span>
+                    <input
+                      required
+                      autoComplete="name"
+                      value={guestName}
+                      onChange={(e) => setGuestName(e.target.value)}
+                      className="w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs outline-none focus:border-[#9BB9E2]"
+                    />
+                  </label>
+                  <label className="space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
+                    <span>شماره تماس *</span>
+                    <input
+                      required
+                      dir="ltr"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      value={guestPhone}
+                      onChange={(e) => setGuestPhone(e.target.value)}
+                      placeholder="09121234567"
+                      className="w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs text-left outline-none focus:border-[#9BB9E2]"
+                    />
+                  </label>
+                  <label className="space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
+                    <span>استان *</span>
+                    <input
+                      required
+                      value={guestProvince}
+                      onChange={(e) => setGuestProvince(e.target.value)}
+                      className="w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs outline-none focus:border-[#9BB9E2]"
+                    />
+                  </label>
+                  <label className="space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
+                    <span>شهر *</span>
+                    <input
+                      required
+                      value={guestCity}
+                      onChange={(e) => setGuestCity(e.target.value)}
+                      className="w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs outline-none focus:border-[#9BB9E2]"
+                    />
+                  </label>
+                  <label className="sm:col-span-2 space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
+                    <span>نشانی کامل *</span>
+                    <textarea
+                      required
+                      rows={3}
+                      value={guestStreet}
+                      onChange={(e) => setGuestStreet(e.target.value)}
+                      className="w-full p-3 rounded-[9px] border border-[#E1E7F0] text-xs outline-none focus:border-[#9BB9E2]"
+                    />
+                  </label>
+                  <label className="space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
+                    <span>کد پستی</span>
+                    <input
+                      dir="ltr"
+                      inputMode="numeric"
+                      value={guestPostalCode}
+                      onChange={(e) => setGuestPostalCode(e.target.value)}
+                      className="w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs text-left outline-none focus:border-[#9BB9E2]"
+                    />
+                  </label>
+                  <label className="space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
+                    <span>توضیحات سفارش</span>
+                    <input
+                      value={orderNote}
+                      onChange={(e) => setOrderNote(e.target.value)}
+                      placeholder="اختیاری"
+                      className="w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs outline-none focus:border-[#9BB9E2]"
+                    />
+                  </label>
+                </div>
+              ) : selectedAddress ? (
+                <div className="p-3.5 rounded-xl bg-brand-pale text-xs space-y-1">
+                  <strong className="text-brand-ink">{selectedAddress.title}</strong>
+                  <p className="text-brand-muted">
+                    {selectedAddress.province}، {selectedAddress.city}، {selectedAddress.street}
+                  </p>
+                  <Link href="/account" className="inline-block text-[11px] font-bold text-brand-primary pt-1">
+                    تغییر نشانی
+                  </Link>
+                </div>
+              ) : (
+                <Link href="/account" className="text-xs font-bold text-brand-primary underline">
+                  افزودن نشانی در حساب کاربری
                 </Link>
               )}
+
+              {/* روش ارسال */}
+              <div className="pt-3 border-t border-[#EDF1F6] space-y-2">
+                <h3 className="text-xs font-black text-brand-ink inline-flex items-center gap-1.5">
+                  <Truck className="w-4 h-4 text-brand-primary" /> روش ارسال
+                </h3>
+                {shippingMethods.length === 0 ? (
+                  <p className="text-[11px] text-brand-muted">روش ارسال پس از بررسی مقصد هماهنگ می‌شود.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {shippingMethods.map((method) => (
+                      <label
+                        key={method.id}
+                        className={`p-3 rounded-xl border flex items-center justify-between cursor-pointer text-xs ${
+                          selectedShipping === method.id
+                            ? "border-brand-primary bg-brand-soft"
+                            : "border-brand-line bg-white"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2 font-bold text-brand-ink">
+                          <input
+                            type="radio"
+                            name="shipping"
+                            checked={selectedShipping === method.id}
+                            onChange={() => setSelectedShipping(method.id)}
+                            className="accent-brand-primary"
+                          />
+                          {method.name}
+                        </span>
+                        <span className="text-brand-muted tabular-nums">
+                          {method.price ? `${formatPrice(method.price)} تومان` : "پس‌کرایه / هماهنگی"}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* روش پرداخت */}
+              <div className="pt-3 border-t border-[#EDF1F6] space-y-2">
+                <h3 className="text-xs font-black text-brand-ink inline-flex items-center gap-1.5">
+                  <CreditCard className="w-4 h-4 text-brand-primary" /> روش پرداخت
+                </h3>
+                {gateways.length === 0 ? (
+                  <p className="text-[11px] text-brand-muted">روش‌های پرداخت فعال از سرور دریافت می‌شوند.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {gateways.map((gw) => (
+                      <label
+                        key={gw.id}
+                        className={`p-3 rounded-xl border flex items-center gap-2 cursor-pointer text-xs font-bold ${
+                          selectedGateway === gw.id
+                            ? "border-brand-primary bg-brand-soft text-brand-primary"
+                            : "border-brand-line bg-white text-brand-ink"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="gateway"
+                          checked={selectedGateway === gw.id}
+                          onChange={() => setSelectedGateway(gw.id)}
+                          className="accent-brand-primary"
+                        />
+                        {gw.name}
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="p-3 rounded-xl border border-[#DCE8F8] bg-[#F4F8FF] text-[#526780] text-[10.5px] leading-7 flex items-start gap-2">
+                <ShieldCheck className="w-4 h-4 text-brand-primary shrink-0 mt-0.5" />
+                <span>
+                  این فرم مستقیماً به سامانهٔ فروش و سفارش‌گیری نورصادق متصل است و سفارش شما با کد پیگیری یکتا ثبت می‌شود.
+                </span>
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full sm:w-auto h-11 px-6 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 shadow-brand-btn"
+              >
+                <span>{submitting ? "در حال ثبت سفارش..." : "ثبت نهایی سفارش"}</span>
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+            </section>
+          </form>
+
+          <aside className="lg:sticky lg:top-[152px] p-5 rounded-[15px] border border-brand-line bg-white space-y-3">
+            <h2 className="text-[15px] font-black text-brand-ink">خلاصه سبد</h2>
+            <div className="max-h-[240px] overflow-auto space-y-2.5 pl-1">
+              {items.map((item) => {
+                const unit =
+                  item.variant?.price ?? item.product.salePrice ?? item.product.basePrice
+                return (
+                  <div
+                    key={`${item.product.id}-${item.variant?.id || "d"}`}
+                    className="flex items-center justify-between gap-2 text-[11px] text-[#6E7D92]"
+                  >
+                    <span className="truncate">
+                      {item.product.title} × {item.quantity.toLocaleString("fa-IR")}
+                    </span>
+                    <strong className="text-brand-ink shrink-0 tabular-nums">
+                      {formatPrice(unit * item.quantity)}
+                    </strong>
+                  </div>
+                )
+              })}
             </div>
-
-            {isGuest ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <input
-                  required
-                  value={guestName}
-                  onChange={(e) => setGuestName(e.target.value)}
-                  placeholder="نام و نام خانوادگی *"
-                  className="h-10 px-3 rounded-xl border border-brand-line bg-brand-pale/50 text-xs outline-none focus:border-brand-primary focus:bg-white"
-                />
-                <input
-                  required
-                  dir="ltr"
-                  inputMode="tel"
-                  value={guestPhone}
-                  onChange={(e) => setGuestPhone(e.target.value)}
-                  placeholder="09121234567 *"
-                  className="h-10 px-3 rounded-xl border border-brand-line bg-brand-pale/50 text-xs text-left outline-none focus:border-brand-primary focus:bg-white"
-                />
-                <input
-                  required
-                  value={guestProvince}
-                  onChange={(e) => setGuestProvince(e.target.value)}
-                  placeholder="استان *"
-                  className="h-10 px-3 rounded-xl border border-brand-line bg-brand-pale/50 text-xs outline-none focus:border-brand-primary focus:bg-white"
-                />
-                <input
-                  required
-                  value={guestCity}
-                  onChange={(e) => setGuestCity(e.target.value)}
-                  placeholder="شهر *"
-                  className="h-10 px-3 rounded-xl border border-brand-line bg-brand-pale/50 text-xs outline-none focus:border-brand-primary focus:bg-white"
-                />
-                <input
-                  required
-                  value={guestStreet}
-                  onChange={(e) => setGuestStreet(e.target.value)}
-                  placeholder="نشانی کامل پستی *"
-                  className="sm:col-span-2 h-10 px-3 rounded-xl border border-brand-line bg-brand-pale/50 text-xs outline-none focus:border-brand-primary focus:bg-white"
-                />
-                <input
-                  dir="ltr"
-                  inputMode="numeric"
-                  value={guestPostalCode}
-                  onChange={(e) => setGuestPostalCode(e.target.value)}
-                  placeholder="کد پستی ۱۰ رقمی"
-                  className="h-10 px-3 rounded-xl border border-brand-line bg-brand-pale/50 text-xs text-left outline-none focus:border-brand-primary focus:bg-white"
-                />
+            <div className="pt-2 border-t border-[#EDF0F5] space-y-2 text-[11.5px]">
+              <div className="flex justify-between text-[#7D899A]">
+                <span>جمع اقلام</span>
+                <strong className="text-brand-ink tabular-nums">
+                  {formatPrice(subtotal + savings)} تومان
+                </strong>
               </div>
-            ) : selectedAddress ? (
-              <div className="p-3 rounded-xl bg-brand-pale text-xs space-y-1">
-                <strong className="text-brand-ink">{selectedAddress.title}</strong>
-                <p className="text-brand-muted">
-                  {selectedAddress.province}، {selectedAddress.city}، {selectedAddress.street}
-                </p>
+              {savings > 0 && (
+                <div className="flex justify-between text-brand-stock">
+                  <span>تخفیف عمده</span>
+                  <strong className="tabular-nums">-{formatPrice(savings)} تومان</strong>
+                </div>
+              )}
+              <div className="flex justify-between text-[#7D899A]">
+                <span>هزینه ارسال</span>
+                <span>پس از هماهنگی</span>
               </div>
-            ) : (
-              <Link href="/account" className="text-xs font-bold text-brand-primary underline">
-                افزودن نشانی در حساب کاربری
-              </Link>
-            )}
-          </section>
-
-          {/* روش ارسال (پویا از PCC) */}
-          <section className="p-4 rounded-card border border-brand-line bg-white space-y-2.5">
-            <h2 className="text-sm font-extrabold text-brand-ink inline-flex items-center gap-1.5">
-              <Truck className="w-4 h-4 text-brand-primary" /> روش ارسال
-            </h2>
-            {shippingMethods.length === 0 ? (
-              <p className="text-xs text-brand-muted">روش‌های ارسال پس از اتصال به PCC نمایش داده می‌شوند.</p>
-            ) : (
-              <div className="space-y-2">
-                {shippingMethods.map((method) => (
-                  <label
-                    key={method.id}
-                    className={`p-3 rounded-xl border flex items-center justify-between cursor-pointer text-xs ${
-                      selectedShipping === method.id
-                        ? "border-brand-primary bg-brand-soft"
-                        : "border-brand-line bg-white"
-                    }`}
-                  >
-                    <span className="flex items-center gap-2 font-bold text-brand-ink">
-                      <input
-                        type="radio"
-                        name="shipping"
-                        checked={selectedShipping === method.id}
-                        onChange={() => setSelectedShipping(method.id)}
-                        className="accent-brand-primary"
-                      />
-                      {method.name}
-                    </span>
-                    <span className="text-brand-muted">
-                      {method.price ? `${formatPrice(method.price)} تومان` : "پس‌کرایه / هماهنگی"}
-                    </span>
-                  </label>
-                ))}
+              <div className="pt-2.5 border-t border-[#EDF0F5] flex justify-between items-center">
+                <span className="text-xs font-extrabold text-brand-ink">جمع کالاها</span>
+                <strong className="text-[16px] font-black text-brand-primary tabular-nums">
+                  {formatPrice(subtotal)} تومان
+                </strong>
               </div>
-            )}
-          </section>
-
-          {/* روش پرداخت (پویا از PCC) */}
-          <section className="p-4 rounded-card border border-brand-line bg-white space-y-2.5">
-            <h2 className="text-sm font-extrabold text-brand-ink inline-flex items-center gap-1.5">
-              <CreditCard className="w-4 h-4 text-brand-primary" /> روش پرداخت
-            </h2>
-            {gateways.length === 0 ? (
-              <p className="text-xs text-brand-muted">روش‌های پرداخت فعال پس از اتصال به PCC نمایش داده می‌شوند.</p>
-            ) : (
-              <div className="space-y-2">
-                {gateways.map((gw) => (
-                  <label
-                    key={gw.id}
-                    className={`p-3 rounded-xl border flex items-center gap-2 cursor-pointer text-xs font-bold ${
-                      selectedGateway === gw.id
-                        ? "border-brand-primary bg-brand-soft text-brand-primary"
-                        : "border-brand-line bg-white text-brand-ink"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="gateway"
-                      checked={selectedGateway === gw.id}
-                      onChange={() => setSelectedGateway(gw.id)}
-                      className="accent-brand-primary"
-                    />
-                    {gw.name}
-                  </label>
-                ))}
-              </div>
-            )}
-          </section>
+            </div>
+            <p className="text-[10px] text-[#8B97A8] leading-6">
+              قیمت نهایی و روش ارسال پس از بررسی موجودی و مقصد، با شما هماهنگ می‌شود.
+            </p>
+          </aside>
         </div>
-
-        <aside className="p-5 rounded-card border border-brand-line bg-brand-pale/60 space-y-4">
-          <h2 className="text-sm font-black text-brand-ink">مبلغ نهایی سفارش</h2>
-          <div className="space-y-2 text-xs">
-            <div className="flex justify-between">
-              <span className="text-brand-muted">تعداد اقلام</span>
-              <span className="font-bold tabular-nums">{items.length.toLocaleString("fa-IR")} ردیف</span>
-            </div>
-            {savings > 0 && (
-              <div className="flex justify-between text-brand-stock">
-                <span>تخفیف عمده</span>
-                <span className="font-bold tabular-nums">-{formatPrice(savings)} تومان</span>
-              </div>
-            )}
-            <div className="flex justify-between pt-3 border-t border-brand-line text-sm">
-              <span className="font-extrabold">جمع کل</span>
-              <strong className="font-black text-brand-primary tabular-nums">
-                {formatPrice(subtotal)} تومان
-              </strong>
-            </div>
-          </div>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full h-12 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-sm font-extrabold disabled:opacity-50 shadow-brand-btn"
-          >
-            {submitting ? "در حال ثبت سفارش..." : "ثبت نهایی سفارش"}
-          </button>
-        </aside>
-      </form>
+      )}
     </div>
   )
 }

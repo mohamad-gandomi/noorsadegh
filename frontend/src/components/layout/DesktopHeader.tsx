@@ -162,13 +162,28 @@ export function DesktopHeader() {
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform ${megaOpen ? "rotate-180" : ""}`} />
               </button>
 
-              <Link href="/quick-order" className="text-[12.5px] text-[#626F81] font-semibold hover:text-brand-primary transition-colors">
-                سفارش سریع (CSV)
+              <Link
+                href="/contact#partner-inquiry"
+                className={`text-[12.5px] transition-colors ${
+                  pathname === "/contact" ? "text-[#626F81] font-semibold hover:text-brand-primary" : "text-[#626F81] font-semibold hover:text-brand-primary"
+                }`}
+              >
+                درخواست همکاری
               </Link>
-              <Link href="/blog" className="text-[12.5px] text-[#626F81] font-semibold hover:text-brand-primary transition-colors">
+              <Link
+                href="/blog"
+                className={`text-[12.5px] transition-colors ${
+                  pathname?.startsWith("/blog") ? "text-brand-primary font-extrabold" : "text-[#626F81] font-semibold hover:text-brand-primary"
+                }`}
+              >
                 مجله نورصادق
               </Link>
-              <Link href="/contact" className="text-[12.5px] text-[#626F81] font-semibold hover:text-brand-primary transition-colors">
+              <Link
+                href="/contact"
+                className={`text-[12.5px] transition-colors ${
+                  pathname === "/contact" ? "text-brand-primary font-extrabold" : "text-[#626F81] font-semibold hover:text-brand-primary"
+                }`}
+              >
                 تماس با ما
               </Link>
             </div>
