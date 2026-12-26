@@ -1,0 +1,67 @@
+@import "./fonts.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --primary: #0047AB;
+  --primary-dark: #0E2B59;
+  --primary-deep: #091D3E;
+  --blue-mid: #2F70C9;
+  --blue-soft: #EAF2FF;
+  --blue-pale: #F4F8FF;
+  --ink: #182844;
+  --muted: #78869B;
+  --line: #E7ECF4;
+  --warm: #F3B76A;
+}
+
+@layer base {
+  html {
+    direction: rtl;
+    text-align: right;
+    scroll-behavior: smooth;
+    scroll-padding-top: 130px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-white font-sans text-brand-ink antialiased;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  /* جلوگیری از قرار گرفتن فیلدهای فرم زیر کیبورد موبایل */
+  input,
+  textarea,
+  select {
+    scroll-margin-bottom: 120px;
+  }
+
+  :focus-visible {
+    outline: 2.5px solid rgba(0, 71, 171, 0.35);
+    outline-offset: 2px;
+  }
+}
+
+/* حذف دکمه‌های پیش‌فرض input عددی */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* مخفی‌سازی اسکرول‌بار کاروسل‌های موبایل */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
