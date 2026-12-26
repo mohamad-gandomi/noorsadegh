@@ -91,7 +91,7 @@ export default function CheckoutPage() {
       })),
       paymentMethod: selectedGateway,
       ...(selectedShipping ? { shippingMethod: selectedShipping } : {}),
-      ...(orderNote.trim() ? { notes: orderNote.trim() } : {}),
+      ...(orderNote.trim() ? { customerNotes: orderNote.trim() } : {}),
       currency: "IRT",
       shippingAddress: isGuest
         ? {

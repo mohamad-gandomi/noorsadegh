@@ -65,13 +65,13 @@ export function jalaliToISODate(value: string): string {
 }
 
 /**
- * ساخت کلید یکتا برای جلوگیری از ثبت تکراری سفارش در checkout
+ * ساخت کلید یکتا (۳۲ بایت تصادفی رمزنگاری‌شده = ۶۴ کاراکتر هگز) برای جلوگیری از ثبت تکراری سفارش در checkout
  */
 export function createIdempotencyKey(): string {
-  if (typeof crypto !== "undefined" && crypto.getRandomValues) {
-    return Array.from(crypto.getRandomValues(new Uint8Array(24)))
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("")
+  if (typeof crypto === "undefined" || typeof crypto.getRandomValues !== "function") {
+    throw new Error("مرورگر شما از تولید کلید امن جلوگیری می‌کند.")
   }
-  return `${Date.now()}-${Math.random().toString(16).slice(2)}`
+  return Array.from(crypto.getRandomValues(new Uint8Array(32)))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("")
 }
