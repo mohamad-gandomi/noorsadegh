@@ -8,9 +8,12 @@ import {
   Archive,
   Bell,
   Clock,
+  Download,
   FileText,
   LogOut,
   MessageSquare,
+  Mic,
+  Paperclip,
   Plus,
   Send,
   Trash2,
@@ -38,10 +41,12 @@ import {
   type CustomerOrderSummary,
 } from "@/lib/pcc/orders"
 import { isBankTransferMethod, uploadPaymentReceipt } from "@/lib/pcc/receipts"
+import { resolveMediaUrl } from "@/lib/pcc/banners"
 import {
   createSupportTicket,
   fetchMyTickets,
   fetchTicketDetail,
+  formatFileSize,
   getTicketDepartmentLabel,
   getTicketStatusLabel,
   replySupportTicket,
@@ -872,25 +877,123 @@ function AccountContent() {
                     </button>
                   </div>
 
-                  <div className="space-y-2 max-h-[300px] overflow-y-auto pl-1">
+                  <div className="space-y-2.5 max-h-[420px] overflow-y-auto pl-1">
                     {(selectedTicket.messages || []).map((msg) => {
                       const isAdmin = msg.senderRole === "ADMIN"
+                      const atts = Array.isArray(msg.attachments) ? msg.attachments : []
                       return (
                         <div
                           key={msg.id}
-                          className={`p-3 rounded-xl text-xs leading-6 ${
+                          className={`p-3.5 rounded-xl text-xs leading-6 space-y-2 ${
                             isAdmin
                               ? "bg-[#EAF2FF] text-brand-ink mr-6"
                               : "bg-white border border-brand-line text-brand-ink ml-6"
                           }`}
                         >
-                          <div className="flex items-center justify-between text-[10px] text-[#7D8BA0] mb-1">
+                          <div className="flex items-center justify-between text-[10px] text-[#7D8BA0]">
                             <strong className={isAdmin ? "text-brand-primary" : ""}>
                               {isAdmin ? "پشتیبانی نورصادق" : "شما"}
                             </strong>
-                            <span>{new Date(msg.createdAt).toLocaleString("fa-IR")}</span>
+                            <span dir="ltr">{new Date(msg.createdAt).toLocaleString("fa-IR")}</span>
                           </div>
-                          <p className="whitespace-pre-wrap">{msg.message}</p>
+
+                          {msg.message && (
+                            <p className="whitespace-pre-wrap">{msg.message}</p>
+                          )}
+
+                          {atts.length > 0 && (
+                            <div className="space-y-2 pt-1">
+                              {atts.map((att, idx) => {
+                                const url = resolveMediaUrl(att.url, "")
+                                if (!url) return null
+                                const mime = (att.mimeType || "").toLowerCase()
+                                const isAudio =
+                                  mime.startsWith("audio/") ||
+                                  /\.(webm|mp3|wav|ogg|m4a|aac)(\?|$)/i.test(url)
+                                const isImage =
+                                  mime.startsWith("image/") ||
+                                  /\.(webp|jpg|jpeg|png|gif)(\?|$)/i.test(url)
+
+                                if (isAudio) {
+                                  return (
+                                    <div
+                                      key={att.id || `${msg.id}-audio-${idx}`}
+                                      className="p-2.5 rounded-xl bg-white border border-[#C7DBF6] space-y-1.5"
+                                    >
+                                      <div className="flex items-center justify-between gap-2 text-[10.5px] text-[#526780]">
+                                        <span className="inline-flex items-center gap-1.5 font-extrabold text-brand-primary">
+                                          <Mic className="w-3.5 h-3.5" />
+                                          <span>{att.name || "پیام صوتی"}</span>
+                                        </span>
+                                        <span className="tabular-nums">
+                                          {att.duration
+                                            ? `${Math.round(att.duration).toLocaleString("fa-IR")} ثانیه`
+                                            : formatFileSize(att.size)}
+                                        </span>
+                                      </div>
+                                      <audio
+                                        controls
+                                        preload="metadata"
+                                        src={url}
+                                        className="w-full h-9"
+                                      />
+                                    </div>
+                                  )
+                                }
+
+                                if (isImage) {
+                                  return (
+                                    <a
+                                      key={att.id || `${msg.id}-img-${idx}`}
+                                      href={url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="block w-full max-w-[260px] rounded-xl overflow-hidden border border-[#C7DBF6] bg-white hover:opacity-95 transition-opacity"
+                                    >
+                                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                                      <img
+                                        src={url}
+                                        alt={att.name || "فایل تصویر ضمیمه"}
+                                        className="w-full max-h-[200px] object-cover"
+                                      />
+                                      <div className="px-2.5 py-1.5 flex items-center justify-between gap-2 text-[10px] text-[#526780]">
+                                        <span className="truncate">{att.name || "تصویر ضمیمه"}</span>
+                                        <span className="shrink-0">{formatFileSize(att.size)}</span>
+                                      </div>
+                                    </a>
+                                  )
+                                }
+
+                                return (
+                                  <a
+                                    key={att.id || `${msg.id}-file-${idx}`}
+                                    href={url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    download={att.name || undefined}
+                                    className="p-2.5 rounded-xl bg-white border border-[#C7DBF6] hover:border-brand-primary flex items-center justify-between gap-2.5 transition-colors"
+                                  >
+                                    <span className="inline-flex items-center gap-2 min-w-0">
+                                      <span className="w-8 h-8 rounded-lg bg-[#EEF4FF] text-brand-primary grid place-items-center shrink-0">
+                                        <Paperclip className="w-4 h-4" />
+                                      </span>
+                                      <span className="min-w-0">
+                                        <strong className="block text-[11px] font-bold text-brand-ink truncate">
+                                          {att.name || "فایل ضمیمه"}
+                                        </strong>
+                                        {att.size ? (
+                                          <small className="text-[9.5px] text-[#7D8BA0]">
+                                            {formatFileSize(att.size)}
+                                          </small>
+                                        ) : null}
+                                      </span>
+                                    </span>
+                                    <Download className="w-4 h-4 text-brand-primary shrink-0" />
+                                  </a>
+                                )
+                              })}
+                            </div>
+                          )}
                         </div>
                       )
                     })}

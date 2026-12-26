@@ -3,10 +3,20 @@ import { pccRequest } from "@/lib/pcc/client"
 export type TicketDepartment = "SALES" | "SUPPORT" | "BILLING" | "TECHNICAL"
 export type TicketPriority = "LOW" | "MEDIUM" | "HIGH" | "URGENT"
 
+export interface SupportTicketAttachment {
+  id?: string
+  name: string
+  url: string
+  mimeType: string
+  size?: number
+  duration?: number
+}
+
 export interface SupportTicketMessage {
   id: string
   message: string
   senderRole: string
+  attachments?: SupportTicketAttachment[]
   createdAt: string
 }
 
@@ -24,9 +34,10 @@ export interface SupportTicketSummary {
 
 const STATUS_LABELS: Record<string, string> = {
   OPEN: "باز",
-  PENDING: "در انتظار پاسخ",
+  PENDING: "در انتظار بررسی",
   IN_PROGRESS: "در حال بررسی",
-  WAITING_CUSTOMER: "در انتظار پاسخ شما",
+  WAITING_FOR_CUSTOMER: "پاسخ داده شده",
+  WAITING_CUSTOMER: "پاسخ داده شده",
   RESOLVED: "حل‌شده",
   CLOSED: "بسته‌شده",
 }
@@ -44,6 +55,13 @@ export function getTicketStatusLabel(status: string): string {
 
 export function getTicketDepartmentLabel(dept: string): string {
   return DEPT_LABELS[String(dept || "").toUpperCase()] || dept
+}
+
+export function formatFileSize(bytes?: number): string {
+  if (!bytes || !Number.isFinite(bytes)) return ""
+  if (bytes < 1024) return `${bytes.toLocaleString("fa-IR")} بایت`
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024).toLocaleString("fa-IR")} کیلوبایت`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} مگابایت`
 }
 
 export async function fetchMyTickets(token: string): Promise<SupportTicketSummary[]> {
