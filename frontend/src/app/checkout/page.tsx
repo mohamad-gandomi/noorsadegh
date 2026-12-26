@@ -168,6 +168,26 @@ export default function CheckoutPage() {
           },
           activeToken
         ).catch(() => undefined)
+        // ثبت خودکار نشانی واردشده در حساب کاربری جدید به‌عنوان آدرس پیش‌فرض
+        await pccRequest(
+          "/users/addresses",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              title: "نشانی تحویل",
+              recipientName: fullName,
+              phone,
+              province: guestProvince.trim(),
+              city: guestCity.trim(),
+              street: guestStreet.trim(),
+              ...(guestPostalCode.trim()
+                ? { postalCode: latinDigits(guestPostalCode.trim()) }
+                : {}),
+              isDefaultShipping: true,
+            }),
+          },
+          activeToken
+        ).catch(() => undefined)
         await loginWithToken(activeToken).catch(() => undefined)
       }
 
