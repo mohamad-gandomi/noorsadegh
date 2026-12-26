@@ -1,4 +1,5 @@
 import type { BlogArticle } from "@/types/store"
+import { resolveMediaUrl } from "@/lib/pcc/banners"
 import { pccRequest, pccRequestWithMeta } from "@/lib/pcc/client"
 
 export interface PccBlogCategoryRaw {
@@ -53,10 +54,7 @@ export interface LiveBlogPost extends BlogArticle {
 
 export function mapPccBlogPost(raw: PccBlogPostRaw): LiveBlogPost {
   const parsed = splitLegacyContent(raw.content || "")
-  const safeImage =
-    raw.featuredImage && raw.featuredImage.trim()
-      ? raw.featuredImage.trim()
-      : "/images/product-storage.jpg"
+  const safeImage = resolveMediaUrl(raw.featuredImage, "/images/product-storage.jpg")
 
   return {
     id: raw.id,

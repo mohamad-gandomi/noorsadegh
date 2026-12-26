@@ -1,11 +1,12 @@
 "use client"
 
-import React, { useMemo, useState } from "react"
+import React, { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { ArrowLeft, Handshake } from "lucide-react"
 import { useCatalog } from "@/context/CatalogContext"
 import { MobileProductCard } from "@/components/product/MobileProductCard"
+import { fetchBannerPlacement, resolveMediaUrl, type PccBannerItem } from "@/lib/pcc/banners"
 import { formatPrice } from "@/lib/utils"
 
 /**
@@ -14,6 +15,13 @@ import { formatPrice } from "@/lib/utils"
 export function MobileHome() {
   const { products, categories, status, refresh } = useCatalog()
   const [selectedCat, setSelectedCat] = useState<string>("all")
+  const [heroBanner, setHeroBanner] = useState<PccBannerItem | null>(null)
+
+  useEffect(() => {
+    fetchBannerPlacement("mobile-hero").then((res) => {
+      if (res?.items?.[0]) setHeroBanner(res.items[0])
+    })
+  }, [])
 
   const filtered = useMemo(() => {
     if (selectedCat === "all") return products
@@ -27,14 +35,14 @@ export function MobileHome() {
 
   return (
     <div className="max-w-app mx-auto px-3.5 pt-3 space-y-4">
-      {/* بنر پرومو فشرده موبایل */}
+      {/* بنر پرومو فشرده موبایل — متصل به بنرهای PCC */}
       <Link
-        href="/products"
+        href={heroBanner?.buttonUrl || heroBanner?.linkUrl || "/products"}
         className="relative block h-[148px] rounded-[18px] overflow-hidden bg-gradient-to-l from-brand-deep via-brand-primary to-brand-mid text-white shadow-brand"
       >
         <Image
-          src="/images/hero-products.jpg"
-          alt="تولید و پخش لوازم ریز آشپزخانه نورصادق"
+          src={resolveMediaUrl(heroBanner?.mobileImageUrl || heroBanner?.imageUrl, "/images/hero-products.jpg")}
+          alt={heroBanner?.altText || "تولید و پخش لوازم ریز آشپزخانه نورصادق"}
           fill
           sizes="480px"
           priority
@@ -50,16 +58,14 @@ export function MobileHome() {
         <div className="relative z-10 h-full p-4 flex flex-col justify-between">
           <div>
             <span className="inline-block px-2 py-0.5 rounded-full bg-white/15 text-[9.5px] font-bold mb-1.5">
-              تأمین مستقیم پخش
+              {heroBanner?.eyebrow || "تأمین مستقیم پخش"}
             </span>
-            <h1 className="text-[19px] font-black leading-snug">
-              لوازم ریز آشپزخانه
-              <br />
-              <span className="text-[#C5DAFA]">با قیمت همکاری</span>
+            <h1 className="text-[19px] font-black leading-snug whitespace-pre-line">
+              {heroBanner?.displayTitle || "لوازم ریز آشپزخانه\nبا قیمت همکاری"}
             </h1>
           </div>
           <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-white">
-            مشاهده محصولات <ArrowLeft className="w-3.5 h-3.5" />
+            {heroBanner?.buttonText || "مشاهده محصولات"} <ArrowLeft className="w-3.5 h-3.5" />
           </span>
         </div>
       </Link>

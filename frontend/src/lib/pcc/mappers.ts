@@ -5,6 +5,7 @@ import type {
   UserAddress,
   UserProfile,
 } from "@/types/store"
+import { resolveMediaUrl } from "@/lib/pcc/banners"
 import { roundCurrencyAmount } from "@/lib/utils"
 
 export interface PccCategoryRaw {
@@ -17,6 +18,25 @@ export interface PccCategoryRaw {
   displayOrder?: number
 }
 
+export interface PccAttributeValueRaw {
+  id?: string
+  name?: string | null
+  value?: string | null
+  attribute?: { name?: string | null; slug?: string | null } | null
+}
+
+export interface PccProductAttributeRaw {
+  id?: string
+  isVariation?: boolean
+  attribute?: {
+    id?: string
+    name?: string | null
+    slug?: string | null
+    displayType?: string | null
+    values?: Array<{ id?: string; name?: string | null; value?: string | null }>
+  } | null
+}
+
 export interface PccVariantRaw {
   id: string
   sku: string
@@ -26,11 +46,7 @@ export interface PccVariantRaw {
   isActive?: boolean
   image?: string | null
   attributeValues?: Array<{
-    attributeValue?: {
-      name?: string
-      value?: string
-      attribute?: { name?: string }
-    }
+    attributeValue?: PccAttributeValueRaw | null
   }>
   attributes?:
     | Array<{ value?: { name?: string; value?: string } }>
@@ -50,6 +66,7 @@ export interface PccProductRaw {
   stockQuantity?: number
   manageStock?: boolean
   specifications?: Array<{ label: string; value: string }> | null
+  attributes?: PccProductAttributeRaw[] | null
   variants?: PccVariantRaw[]
   category?: { id: string; name: string; slug: string } | null
   images?: Array<{ url: string; isPrimary?: boolean }>
@@ -89,7 +106,7 @@ export function buildCategoryTree(rawList: PccCategoryRaw[]): CategoryNode[] {
     name: root.name,
     slug: root.slug,
     description: root.description || undefined,
-    image: root.image || undefined,
+    image: root.image ? resolveMediaUrl(root.image) : undefined,
     displayOrder: root.displayOrder ?? 0,
     children: rawList
       .filter((item) => item.parentId === root.id)
@@ -123,6 +140,73 @@ function resolveVariantLabel(variant: PccVariantRaw): string {
   return variant.sku
 }
 
+/**
+ * ادغام «ویژگی‌های محصول» (`raw.attributes` و `variants[].attributeValues`) با `raw.specifications`
+ * تا جدول مشخصات محصول و فیلتر برند مستقیماً از ویژگی‌های ثبت‌شده در داشبورد PCC پر شوند.
+ */
+function buildMergedSpecs(
+  raw: PccProductRaw,
+  specsList: Array<{ label: string; value: string }>
+): Array<{ label: string; value: string }> {
+  const merged = new Map<string, string>()
+
+  // ۱. مقادیر واقعی انتخاب‌شده روی تنوع‌ها (مثل رنگ: آبی، سفید)
+  const variantAttrValues = new Map<string, Set<string>>()
+  if (Array.isArray(raw.variants)) {
+    for (const v of raw.variants) {
+      if (v.isActive === false) continue
+      if (Array.isArray(v.attributeValues)) {
+        for (const av of v.attributeValues) {
+          const attrName = av?.attributeValue?.attribute?.name?.trim()
+          const valName = (av?.attributeValue?.name || av?.attributeValue?.value || "").trim()
+          if (attrName && valName) {
+            if (!variantAttrValues.has(attrName)) variantAttrValues.set(attrName, new Set())
+            variantAttrValues.get(attrName)!.add(valName)
+          }
+        }
+      }
+    }
+  }
+
+  // ۲. ویژگی‌های متصل به محصول در داشبورد PCC (`product_attributes`)
+  if (Array.isArray(raw.attributes)) {
+    for (const entry of raw.attributes) {
+      const attrName = entry?.attribute?.name?.trim()
+      if (!attrName) continue
+      const fromVariants = variantAttrValues.get(attrName)
+      if (fromVariants && fromVariants.size > 0) {
+        merged.set(attrName, Array.from(fromVariants).join("، "))
+        continue
+      }
+      const vals = Array.isArray(entry?.attribute?.values)
+        ? entry.attribute!.values!
+            .map((val) => (val?.name || val?.value || "").trim())
+            .filter(Boolean)
+        : []
+      if (vals.length > 0) {
+        merged.set(attrName, Array.from(new Set(vals)).join("، "))
+      }
+    }
+  }
+
+  // ۳. اگر ویژگی روی تنوع بود ولی در raw.attributes لیست نشده بود
+  variantAttrValues.forEach((values, attrName) => {
+    if (!merged.has(attrName) && values.size > 0) {
+      merged.set(attrName, Array.from(values).join("، "))
+    }
+  })
+
+  // ۴. جدول specifications دستی محصول (به‌جز کلیدهای داخلی frontId و pack)
+  for (const spec of specsList) {
+    const label = spec?.label?.trim()
+    const value = spec?.value?.trim()
+    if (!label || !value || ["frontId", "pack"].includes(label)) continue
+    if (!merged.has(label)) merged.set(label, value)
+  }
+
+  return Array.from(merged.entries()).map(([label, value]) => ({ label, value }))
+}
+
 export function mapPccProduct(raw: PccProductRaw): Product {
   const specsList = Array.isArray(raw.specifications) ? raw.specifications : []
   const specMap = new Map(specsList.map((s) => [s.label, s.value]))
@@ -136,7 +220,7 @@ export function mapPccProduct(raw: PccProductRaw): Product {
       price: roundCurrencyAmount(Number(v.price) || Number(raw.basePrice) || 0),
       compareAtPrice: v.compareAtPrice ? roundCurrencyAmount(Number(v.compareAtPrice)) : undefined,
       stockQuantity: Number(v.stockQuantity ?? 0),
-      image: v.image || undefined,
+      image: v.image ? resolveMediaUrl(v.image) : undefined,
     }))
 
   const variantPrices = activeVariants.map((v) => v.price).filter((n) => n > 0)
@@ -151,7 +235,7 @@ export function mapPccProduct(raw: PccProductRaw): Product {
   const gallery = Array.from(
     new Set(
       [
-        ...(Array.isArray(raw.images) ? raw.images.map((i) => i.url) : []),
+        ...(Array.isArray(raw.images) ? raw.images.map((i) => resolveMediaUrl(i.url, "")) : []),
         ...activeVariants.map((v) => v.image),
       ].filter((url): url is string => Boolean(url))
     )
@@ -183,7 +267,7 @@ export function mapPccProduct(raw: PccProductRaw): Product {
     stockQuantity: totalStock,
     image: gallery[0] || "/images/product-storage.jpg",
     gallery: gallery.length > 0 ? gallery : ["/images/product-storage.jpg"],
-    specs: specsList.filter((s) => !["frontId", "pack"].includes(s.label)),
+    specs: buildMergedSpecs(raw, specsList),
     variants: activeVariants,
     badge: discountPercent ? `${discountPercent}٪ تخفیف` : undefined,
   }

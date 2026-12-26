@@ -16,6 +16,7 @@ import { useCatalog } from "@/context/CatalogContext"
 import { DesktopProductCard } from "@/components/product/DesktopProductCard"
 import { BLOG_ARTICLES } from "@/data/blog"
 import { fetchBlogPosts, type LiveBlogPost } from "@/lib/pcc/blog"
+import { fetchBannerPlacement, resolveMediaUrl, type PccBannerItem } from "@/lib/pcc/banners"
 import { submitPartnerInquiry } from "@/lib/pcc/support"
 import { isValidIranMobile, normalizePhone } from "@/lib/utils"
 
@@ -86,6 +87,10 @@ export function DesktopHome() {
   const [pointerPaused, setPointerPaused] = useState(false)
   const [focusPaused, setFocusPaused] = useState(false)
   const [blogPosts, setBlogPosts] = useState<LiveBlogPost[]>([])
+  const [heroBanners, setHeroBanners] = useState<PccBannerItem[]>([])
+  const [heroIntervalMs, setHeroIntervalMs] = useState<number>(6500)
+  const [promo1, setPromo1] = useState<PccBannerItem | null>(null)
+  const [promo2, setPromo2] = useState<PccBannerItem | null>(null)
 
   // فرم «همین امروز همکار ما شوید» متصل به PCC
   const [ctaPhone, setCtaPhone] = useState("")
@@ -104,16 +109,46 @@ export function DesktopHome() {
     fetchBlogPosts(3)
       .then((list) => setBlogPosts(list))
       .catch(() => setBlogPosts([]))
+
+    fetchBannerPlacement("home-hero").then((res) => {
+      if (res?.items?.length) {
+        setHeroBanners(res.items)
+        if (res.intervalMs && res.intervalMs >= 3000) setHeroIntervalMs(res.intervalMs)
+      }
+    })
+    fetchBannerPlacement("home-promo-1").then((res) => {
+      if (res?.items?.[0]) setPromo1(res.items[0])
+    })
+    fetchBannerPlacement("home-promo-2").then((res) => {
+      if (res?.items?.[0]) setPromo2(res.items[0])
+    })
   }, [])
 
-  // دقیقاً مطابق script.js گیت‌هاب رضا: اینتروال 6500ms و توقف روی hover / focus / pause
+  const slides = heroBanners.length > 0
+    ? heroBanners.map((b, i) => {
+        const parts = (b.displayTitle || "").split("\n")
+        return {
+          eyebrow: b.eyebrow || HERO_SLIDES[i % HERO_SLIDES.length].eyebrow,
+          title: parts[0] || b.altText || HERO_SLIDES[i % HERO_SLIDES.length].title,
+          highlight: parts[1] || "",
+          subtitle: b.subtitle || "",
+          image: resolveMediaUrl(b.imageUrl, HERO_SLIDES[i % HERO_SLIDES.length].image),
+          primaryHref: b.buttonUrl || b.linkUrl || "/products",
+          primaryLabel: b.buttonText || "مشاهده محصولات",
+          secondaryHref: "/contact#partner-inquiry",
+          secondaryLabel: i === 2 ? "تماس با ما" : "دریافت لیست قیمت",
+        }
+      })
+    : HERO_SLIDES
+
+  // دقیقاً مطابق script.js گیت‌هاب رضا: اینتروال 6500ms (یا تنظیم‌شده در پنل) و توقف روی hover / focus / pause
   useEffect(() => {
-    if (userPaused || pointerPaused || focusPaused) return
+    if (userPaused || pointerPaused || focusPaused || slides.length <= 1) return
     const timer = setInterval(() => {
-      setSlideIndex((prev) => (prev + 1) % HERO_SLIDES.length)
-    }, 6500)
+      setSlideIndex((prev) => (prev + 1) % slides.length)
+    }, heroIntervalMs)
     return () => clearInterval(timer)
-  }, [userPaused, pointerPaused, focusPaused])
+  }, [userPaused, pointerPaused, focusPaused, slides.length, heroIntervalMs])
 
   const deals = products.filter((p) => Boolean(p.discountPercent)).slice(0, 4)
   const featured = products.slice(0, 4)
@@ -171,12 +206,12 @@ export function DesktopHome() {
           background: "linear-gradient(112deg, #062A66 0%, #0047AB 56%, #1760BD 100%)",
         }}
       >
-        {HERO_SLIDES.map((slide, idx) => {
-          const isActive = idx === slideIndex
+        {slides.map((slide, idx) => {
+          const isActive = idx === slideIndex % slides.length
           const HeadingTag = idx === 0 ? "h1" : "h2"
           return (
             <article
-              key={slide.title}
+              key={`${slide.title}-${idx}`}
               aria-hidden={!isActive}
               className={`absolute inset-0 flex items-center overflow-hidden transition-[opacity,visibility] duration-[550ms] ease-in-out ${
                 isActive
@@ -206,8 +241,12 @@ export function DesktopHome() {
                 </span>
                 <HeadingTag className="m-0 text-white text-[clamp(32.5px,3.5vw,45.9px)] leading-[1.45] tracking-[-0.7px] font-black">
                   {slide.title}
-                  <br />
-                  <em className="not-italic text-[#C5DAFA]">{slide.highlight}</em>
+                  {slide.highlight && (
+                    <>
+                      <br />
+                      <em className="not-italic text-[#C5DAFA]">{slide.highlight}</em>
+                    </>
+                  )}
                 </HeadingTag>
                 <p className="max-w-[530px] mt-[12px] mb-[20px] text-white/[0.82] text-[13.4px] leading-[2]">
                   {slide.subtitle}
@@ -236,7 +275,7 @@ export function DesktopHome() {
         <button
           type="button"
           onClick={() =>
-            setSlideIndex((i) => (i - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)
+            setSlideIndex((i) => (i - 1 + slides.length) % slides.length)
           }
           aria-label="بنر قبلی"
           className="absolute z-[5] top-1/2 right-[17px] -translate-y-1/2 w-[42px] h-[42px] rounded-full border border-white/[0.36] bg-[#03193A]/[0.34] backdrop-blur-[8px] shadow-[0_6px_18px_rgba(0,18,49,0.12)] grid place-items-center transition-all duration-200 hover:border-white/70 hover:bg-[#03193A]/[0.66]"
@@ -245,7 +284,7 @@ export function DesktopHome() {
         </button>
         <button
           type="button"
-          onClick={() => setSlideIndex((i) => (i + 1) % HERO_SLIDES.length)}
+          onClick={() => setSlideIndex((i) => (i + 1) % slides.length)}
           aria-label="بنر بعدی"
           className="absolute z-[5] top-1/2 left-[17px] -translate-y-1/2 w-[42px] h-[42px] rounded-full border border-white/[0.36] bg-[#03193A]/[0.34] backdrop-blur-[8px] shadow-[0_6px_18px_rgba(0,18,49,0.12)] grid place-items-center transition-all duration-200 hover:border-white/70 hover:bg-[#03193A]/[0.66]"
         >
@@ -258,15 +297,15 @@ export function DesktopHome() {
           aria-label="انتخاب بنر"
           className="absolute z-[5] left-1/2 -translate-x-1/2 bottom-[18px] flex items-center gap-[8px]"
         >
-          {HERO_SLIDES.map((_, i) => (
+          {slides.map((_, i) => (
             <button
               key={i}
               type="button"
               aria-label={`نمایش بنر ${i + 1}`}
-              aria-current={i === slideIndex ? "true" : undefined}
+              aria-current={i === slideIndex % slides.length ? "true" : undefined}
               onClick={() => setSlideIndex(i)}
               className={`h-[8px] p-0 border-0 rounded-[10px] cursor-pointer transition-[width,background] duration-[250ms] ease-in-out ${
-                i === slideIndex ? "w-[25px] bg-white" : "w-[8px] bg-white/[0.55]"
+                i === slideIndex % slides.length ? "w-[25px] bg-white" : "w-[8px] bg-white/[0.55]"
               }`}
             />
           ))}
@@ -414,27 +453,31 @@ export function DesktopHome() {
         </section>
       )}
 
-      {/* دو بنر پرومو پایین محصولات شگفت‌انگیز — همراه با پترن دایره‌ای گوشه چپ پایین */}
+      {/* دو بنر پرومو پایین محصولات شگفت‌انگیز — متصل به PCC و همراه با پترن دایره‌ای گوشه چپ پایین */}
       <section aria-label="پیشنهادهای نورصادق" className="grid grid-cols-2 gap-[17px] mt-[48px]">
         <Link
-          href="/products?category=cookware"
+          href={promo1?.buttonUrl || promo1?.linkUrl || "/products?category=cookware"}
           className="relative isolate min-h-[165px] py-[22px] px-[24px] overflow-hidden rounded-[19px] text-white flex items-center gap-[22px] transition-all duration-200 hover:-translate-y-[3px] hover:shadow-[0_18px_34px_rgba(15,45,90,0.12)]"
           style={{ background: "linear-gradient(112deg, #0E2B59, #0047AB)" }}
         >
           <span className="relative z-[1] w-[108px] h-[108px] flex-[0_0_108px] rounded-full bg-white/[0.13] overflow-hidden">
             <Image
-              src="/images/product-cookware.jpg"
-              alt="ظروف پخت‌وپز"
+              src={resolveMediaUrl(promo1?.imageUrl, "/images/product-cookware.jpg")}
+              alt={promo1?.altText || "ظروف پخت‌وپز"}
               fill
               sizes="108px"
               className="object-cover rounded-full"
             />
           </span>
           <span className="relative z-[2] flex flex-col items-start">
-            <small className="text-white/70 text-[11.2px]">آماده‌اید برای آشپزی بهتر؟</small>
-            <strong className="mt-[2px] text-[21.3px] font-black">ظروف پخت‌وپز کاربردی</strong>
+            <small className="text-white/70 text-[11.2px]">
+              {promo1?.eyebrow || "آماده‌اید برای آشپزی بهتر؟"}
+            </small>
+            <strong className="mt-[2px] text-[21.3px] font-black">
+              {promo1?.displayTitle || "ظروف پخت‌وپز کاربردی"}
+            </strong>
             <span className="inline-flex items-center gap-[6px] mt-[13px] text-white/90 text-[11.2px] font-bold">
-              <span>دیدن مجموعه</span>
+              <span>{promo1?.buttonText || "دیدن مجموعه"}</span>
               <ArrowLeft className="w-[15px] h-[15px]" />
             </span>
           </span>
@@ -449,24 +492,28 @@ export function DesktopHome() {
         </Link>
 
         <Link
-          href="/products?category=storage"
+          href={promo2?.buttonUrl || promo2?.linkUrl || "/products?category=storage"}
           className="relative isolate min-h-[165px] py-[22px] px-[24px] overflow-hidden rounded-[19px] border border-[#E8EEF8] text-brand-ink flex items-center gap-[22px] transition-all duration-200 hover:-translate-y-[3px] hover:shadow-[0_18px_34px_rgba(15,45,90,0.12)]"
           style={{ background: "linear-gradient(115deg, #F3F7FF, #E7F0FF)" }}
         >
           <span className="relative z-[1] w-[108px] h-[108px] flex-[0_0_108px] rounded-full bg-brand-primary/[0.07] overflow-hidden">
             <Image
-              src="/images/product-storage.jpg"
-              alt="باکس‌ها و ظروف نگهداری"
+              src={resolveMediaUrl(promo2?.imageUrl, "/images/product-storage.jpg")}
+              alt={promo2?.altText || "باکس‌ها و ظروف نگهداری"}
               fill
               sizes="108px"
               className="object-cover rounded-full"
             />
           </span>
           <span className="relative z-[2] flex flex-col items-start">
-            <small className="text-[#7C899C] text-[11.2px]">منظم‌تر از همیشه</small>
-            <strong className="mt-[2px] text-[21.3px] font-black">باکس‌ها و ظروف نگهداری</strong>
+            <small className="text-[#7C899C] text-[11.2px]">
+              {promo2?.eyebrow || "منظم‌تر از همیشه"}
+            </small>
+            <strong className="mt-[2px] text-[21.3px] font-black">
+              {promo2?.displayTitle || "باکس‌ها و ظروف نگهداری"}
+            </strong>
             <span className="inline-flex items-center gap-[6px] mt-[13px] text-brand-primary text-[11.2px] font-bold">
-              <span>مشاهده محصولات</span>
+              <span>{promo2?.buttonText || "مشاهده محصولات"}</span>
               <ArrowLeft className="w-[15px] h-[15px]" />
             </span>
           </span>
