@@ -23,6 +23,7 @@ import { Breadcrumb } from "@/components/common/Breadcrumb"
 import { CommentThread } from "@/components/common/CommentThread"
 import { DesktopProductCard } from "@/components/product/DesktopProductCard"
 import { MobileProductCard } from "@/components/product/MobileProductCard"
+import { ProductQrModal } from "@/components/product/ProductQrModal"
 import {
   fetchEntityComments,
   submitEntityComment,
@@ -57,6 +58,7 @@ function ProductDetailContent() {
   const [activeImage, setActiveImage] = useState(0)
   const [qty, setQty] = useState(1)
   const [added, setAdded] = useState(false)
+  const [qrOpen, setQrOpen] = useState(false)
   const autoAddedRef = useRef(false)
 
   // نظرات واقعی از PCC
@@ -80,10 +82,19 @@ function ProductDetailContent() {
       .catch(() => setComments([]))
   }, [product?.pccId])
 
+  useEffect(() => {
+    autoAddedRef.current = false
+  }, [slug])
+
   // تصمیم قطعی ۵ دی ۱۴۰۵: اسکن QR محصول (حتی دارای تنوع) فوراً تنوع پیش‌فرض را دقیقاً یک‌بار به سبد اضافه کند
   useEffect(() => {
     if (!autoAdd || !product || autoAddedRef.current) return
     autoAddedRef.current = true
+    if (!product.inStock) {
+      toast.error(`${product.title} در حال حاضر ناموجود است`)
+      router.replace(`/products/${encodeURIComponent(product.slug)}`, { scroll: false })
+      return
+    }
     const defaultVariant = product.variants[0]
     addItem(product, 1, defaultVariant)
     toast.success(`${product.title} به سبد خرید اضافه شد`)
@@ -142,11 +153,10 @@ function ProductDetailContent() {
     setTimeout(() => setAdded(false), 1800)
   }
 
-  const handleCopyQrLink = () => {
-    const code = product.pccId ? product.pccId.slice(0, 8) : product.sku
-    const qrUrl = `${window.location.origin}/p/${encodeURIComponent(code)}`
-    navigator.clipboard?.writeText(qrUrl)
-    toast.success("لینک کوتاه QR برای افزودن فوری به سبد کپی شد")
+  const qrCode = product.pccId ? product.pccId.slice(0, 8) : product.sku
+
+  const handleOpenQr = () => {
+    setQrOpen(true)
   }
 
   const handleCommentSubmit = async (e: React.FormEvent) => {
@@ -424,12 +434,20 @@ function ProductDetailContent() {
 
             <button
               type="button"
-              onClick={handleCopyQrLink}
+              onClick={handleOpenQr}
               className="w-full h-10 rounded-xl border border-brand-line bg-white hover:bg-brand-pale text-brand-primary text-[11px] font-bold flex items-center justify-center gap-2 transition-colors"
             >
               <QrCode className="w-4 h-4" />
-              <span>کپی لینک کوتاه QR (افزودن خودکار به سبد)</span>
+              <span>نمایش و دانلود QR محصول (افزودن خودکار به سبد)</span>
             </button>
+
+            <ProductQrModal
+              open={qrOpen}
+              onClose={() => setQrOpen(false)}
+              productTitle={product.title}
+              code={qrCode}
+              sku={product.sku}
+            />
           </div>
 
           <div className="p-3 rounded-xl border border-[#DCE8F8] bg-[#F4F8FF] text-[#526780] text-[10.5px] leading-7 flex items-start gap-2">
