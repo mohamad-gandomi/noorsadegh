@@ -23,8 +23,68 @@ import {
 export default function CheckoutPage() {
   const router = useRouter()
   const { items, subtotal, savings, pricingReady, pricingError, clearCart } = useCart()
-  const { user, token, selectedAddress, loginWithToken } = useAuth()
+  const {
+    user,
+    token,
+    addresses,
+    selectedAddress,
+    selectAddress,
+    addAddress,
+    loginWithToken,
+  } = useAuth()
   const isGuest = !token || !user
+
+  const [addressPickerOpen, setAddressPickerOpen] = useState(false)
+  const [addingAddress, setAddingAddress] = useState(false)
+  const [addrTitle, setAddrTitle] = useState("")
+  const [addrRecipient, setAddrRecipient] = useState("")
+  const [addrPhone, setAddrPhone] = useState("")
+  const [addrProvince, setAddrProvince] = useState("")
+  const [addrCity, setAddrCity] = useState("")
+  const [addrStreet, setAddrStreet] = useState("")
+  const [addrPostalCode, setAddrPostalCode] = useState("")
+  const [addrBusy, setAddrBusy] = useState(false)
+  const [addrError, setAddrError] = useState("")
+
+  const handleSaveNewAddress = async () => {
+    setAddrError("")
+    const recipient = (addrRecipient.trim() || `${user?.firstName || ""} ${user?.lastName || ""}`).trim()
+    const cleanPhone = normalizePhone(addrPhone.trim() || user?.phone || "")
+    if (!addrTitle.trim() || !addrProvince.trim() || !addrCity.trim() || !addrStreet.trim()) {
+      setAddrError("عنوان، استان، شهر و نشانی کامل را وارد کنید.")
+      return
+    }
+    if (!isValidIranMobile(cleanPhone)) {
+      setAddrError("شماره تماس گیرنده معتبر ۱۱ رقمی (با ۰۹) وارد کنید.")
+      return
+    }
+    setAddrBusy(true)
+    try {
+      await addAddress({
+        title: addrTitle.trim(),
+        recipientName: recipient,
+        recipientPhone: cleanPhone,
+        province: addrProvince.trim(),
+        city: addrCity.trim(),
+        street: addrStreet.trim(),
+        postalCode: latinDigits(addrPostalCode.trim()) || "",
+        isDefault: true,
+      })
+      setAddrTitle("")
+      setAddrRecipient("")
+      setAddrPhone("")
+      setAddrProvince("")
+      setAddrCity("")
+      setAddrStreet("")
+      setAddrPostalCode("")
+      setAddingAddress(false)
+      setAddressPickerOpen(false)
+    } catch (err) {
+      setAddrError(err instanceof Error ? err.message : "ذخیره نشانی انجام نشد.")
+    } finally {
+      setAddrBusy(false)
+    }
+  }
 
   const [guestFirstName, setGuestFirstName] = useState("")
   const [guestLastName, setGuestLastName] = useState("")
@@ -387,20 +447,169 @@ export default function CheckoutPage() {
                     پس از ثبت سفارش، حساب کاربری شما با این شماره موبایل و نام و نام خانوادگی به‌صورت خودکار ایجاد شده و وارد حساب می‌شوید.
                   </p>
                 </div>
-              ) : selectedAddress ? (
+              ) : (
                 <div className="space-y-3">
-                  <div className="p-3.5 rounded-xl bg-brand-pale text-xs space-y-1">
-                    <strong className="text-brand-ink">{selectedAddress.title}</strong>
-                    <p className="text-brand-muted">
-                      {selectedAddress.province}، {selectedAddress.city}، {selectedAddress.street}
-                    </p>
-                    <Link
-                      href="/account"
-                      className="inline-block text-[11px] font-bold text-brand-primary pt-1"
-                    >
-                      تغییر نشانی
-                    </Link>
-                  </div>
+                  {selectedAddress && !addressPickerOpen ? (
+                    <div className="p-3.5 rounded-xl bg-brand-pale text-xs space-y-1">
+                      <strong className="text-brand-ink">{selectedAddress.title}</strong>
+                      <p className="text-brand-muted">
+                        {selectedAddress.province}، {selectedAddress.city}، {selectedAddress.street}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setAddressPickerOpen(true)}
+                        className="inline-block text-[11px] font-bold text-brand-primary pt-1 hover:underline"
+                      >
+                        تغییر نشانی
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="p-3.5 rounded-xl border border-[#DCE8F8] bg-[#F8FAFF] space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <strong className="text-xs font-black text-brand-ink">
+                          {addresses.length > 0 ? "انتخاب یا افزودن نشانی" : "افزودن نشانی تحویل"}
+                        </strong>
+                        {selectedAddress && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAddressPickerOpen(false)
+                              setAddingAddress(false)
+                              setAddrError("")
+                            }}
+                            className="text-[11px] font-bold text-[#6E7D92] hover:text-brand-primary"
+                          >
+                            بستن
+                          </button>
+                        )}
+                      </div>
+
+                      {addresses.length > 0 && !addingAddress && (
+                        <div className="space-y-2">
+                          {addresses.map((addr) => {
+                            const active = selectedAddress?.id === addr.id
+                            return (
+                              <button
+                                key={addr.id}
+                                type="button"
+                                onClick={() => {
+                                  selectAddress(addr.id)
+                                  setAddressPickerOpen(false)
+                                }}
+                                className={`w-full text-right p-3 rounded-xl border text-xs space-y-0.5 transition-colors ${
+                                  active
+                                    ? "border-brand-primary bg-white ring-1 ring-brand-primary/20"
+                                    : "border-[#E1E7F0] bg-white hover:border-[#ADC6E8]"
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <strong className="text-brand-ink">{addr.title}</strong>
+                                  {active && (
+                                    <span className="text-[10px] font-bold text-brand-primary">
+                                      انتخاب‌شده
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-[#667890] leading-6">
+                                  {addr.province}، {addr.city}، {addr.street}
+                                </p>
+                              </button>
+                            )
+                          })}
+                        </div>
+                      )}
+
+                      {addingAddress || addresses.length === 0 ? (
+                        <div className="space-y-2.5 pt-1">
+                          {addrError && (
+                            <p className="text-[11px] text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5">
+                              {addrError}
+                            </p>
+                          )}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <input
+                              value={addrTitle}
+                              onChange={(e) => setAddrTitle(e.target.value)}
+                              placeholder="عنوان (مثلاً فروشگاه یا منزل) *"
+                              className="w-full h-10 px-3 rounded-[9px] border border-[#E1E7F0] bg-white text-xs outline-none focus:border-[#9BB9E2]"
+                            />
+                            <input
+                              value={addrRecipient}
+                              onChange={(e) => setAddrRecipient(e.target.value)}
+                              placeholder={`نام گیرنده (${`${user?.firstName || ""} ${user?.lastName || ""}`.trim()})`}
+                              className="w-full h-10 px-3 rounded-[9px] border border-[#E1E7F0] bg-white text-xs outline-none focus:border-[#9BB9E2]"
+                            />
+                            <input
+                              dir="ltr"
+                              inputMode="tel"
+                              value={addrPhone}
+                              onChange={(e) => setAddrPhone(e.target.value)}
+                              placeholder={`شماره تماس (${user?.phone || "09..."})`}
+                              className="w-full h-10 px-3 rounded-[9px] border border-[#E1E7F0] bg-white text-xs text-left outline-none focus:border-[#9BB9E2]"
+                            />
+                            <input
+                              value={addrProvince}
+                              onChange={(e) => setAddrProvince(e.target.value)}
+                              placeholder="استان *"
+                              className="w-full h-10 px-3 rounded-[9px] border border-[#E1E7F0] bg-white text-xs outline-none focus:border-[#9BB9E2]"
+                            />
+                            <input
+                              value={addrCity}
+                              onChange={(e) => setAddrCity(e.target.value)}
+                              placeholder="شهر *"
+                              className="w-full h-10 px-3 rounded-[9px] border border-[#E1E7F0] bg-white text-xs outline-none focus:border-[#9BB9E2]"
+                            />
+                            <input
+                              dir="ltr"
+                              inputMode="numeric"
+                              value={addrPostalCode}
+                              onChange={(e) => setAddrPostalCode(e.target.value)}
+                              placeholder="کد پستی (اختیاری)"
+                              className="w-full h-10 px-3 rounded-[9px] border border-[#E1E7F0] bg-white text-xs text-left outline-none focus:border-[#9BB9E2]"
+                            />
+                            <textarea
+                              rows={2}
+                              value={addrStreet}
+                              onChange={(e) => setAddrStreet(e.target.value)}
+                              placeholder="نشانی کامل *"
+                              className="sm:col-span-2 w-full p-3 rounded-[9px] border border-[#E1E7F0] bg-white text-xs outline-none focus:border-[#9BB9E2]"
+                            />
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={addrBusy}
+                              onClick={handleSaveNewAddress}
+                              className="h-9 px-4 rounded-lg bg-brand-primary text-white text-xs font-extrabold disabled:opacity-50"
+                            >
+                              {addrBusy ? "در حال ذخیره..." : "ذخیره و انتخاب نشانی"}
+                            </button>
+                            {addresses.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setAddingAddress(false)
+                                  setAddrError("")
+                                }}
+                                className="h-9 px-3 rounded-lg border border-[#DCE8F8] bg-white text-xs font-bold text-[#5F6F86]"
+                              >
+                                انصراف
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setAddingAddress(true)}
+                          className="w-full h-9 rounded-lg border border-dashed border-[#9BB9E2] bg-white text-xs font-extrabold text-brand-primary hover:bg-[#F3F7FD]"
+                        >
+                          + افزودن نشانی جدید
+                        </button>
+                      )}
+                    </div>
+                  )}
+
                   <label className="block space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
                     <span>توضیحات سفارش</span>
                     <input
@@ -411,10 +620,6 @@ export default function CheckoutPage() {
                     />
                   </label>
                 </div>
-              ) : (
-                <Link href="/account" className="text-xs font-bold text-brand-primary underline">
-                  افزودن نشانی در حساب کاربری
-                </Link>
               )}
 
               {/* روش ارسال */}
