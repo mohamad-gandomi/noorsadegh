@@ -615,7 +615,7 @@ function ProductsContent() {
 
       {mobileFiltersOpen && (
         <div
-          className="fixed inset-0 z-50 lg:hidden bg-[#091D3E]/55 backdrop-blur-[2px] flex items-end justify-center"
+          className="fixed inset-0 z-[120] lg:hidden bg-[#091D3E]/55 backdrop-blur-[2px] flex items-end justify-center"
           role="dialog"
           aria-modal="true"
           aria-label="فیلتر محصولات"

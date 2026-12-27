@@ -26,7 +26,8 @@ const TOPICS = [
 
 export default function ContactPage() {
   const { token, user, isLoggedIn } = useAuth()
-  const [name, setName] = useState("")
+  const [firstName, setFirstName] = useState("")
+  const [lastName, setLastName] = useState("")
   const [phone, setPhone] = useState("")
   const [topic, setTopic] = useState(TOPICS[0])
   const [message, setMessage] = useState("")
@@ -39,19 +40,24 @@ export default function ContactPage() {
 
   useEffect(() => {
     if (!isLoggedIn || !user) return
-    const fullName = `${user.firstName} ${user.lastName}`.trim()
-    if (fullName && !name) setName(fullName)
+    if (user.firstName && !firstName) setFirstName(user.firstName)
+    if (user.lastName && !lastName) setLastName(user.lastName)
     if (user.phone && !phone) setPhone(user.phone)
-  }, [isLoggedIn, user, name, phone])
+  }, [isLoggedIn, user, firstName, lastName, phone])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError("")
     setResult(null)
-    if (name.trim().length < 2) {
-      setError("نام و نام خانوادگی را به‌درستی وارد کنید.")
+    if (firstName.trim().length < 2) {
+      setError("نام را به‌درستی وارد کنید.")
       return
     }
+    if (lastName.trim().length < 2) {
+      setError("نام خانوادگی را به‌درستی وارد کنید.")
+      return
+    }
+    const fullName = `${firstName.trim()} ${lastName.trim()}`.trim()
     const cleanPhone = normalizePhone(phone)
     if (!isValidIranMobile(cleanPhone)) {
       setError("لطفاً شماره موبایل معتبر ۱۱ رقمی (با ۰۹) وارد کنید.")
@@ -65,7 +71,7 @@ export default function ContactPage() {
     setSubmitting(true)
     try {
       const res = await submitPartnerInquiry({
-        name,
+        name: fullName,
         phone: cleanPhone,
         topic,
         message,
@@ -73,7 +79,8 @@ export default function ContactPage() {
       })
       setResult(res)
       if (!isLoggedIn) {
-        setName("")
+        setFirstName("")
+        setLastName("")
         setPhone("")
       }
       setMessage("")
@@ -217,17 +224,28 @@ export default function ContactPage() {
           <form onSubmit={handleSubmit} className="space-y-3.5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <label className="space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
-                <span>نام و نام خانوادگی *</span>
+                <span>نام *</span>
                 <input
                   required
-                  autoComplete="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  autoComplete="given-name"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
                   className="w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs outline-none focus:border-[#9BB9E2]"
                 />
               </label>
 
               <label className="space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
+                <span>نام خانوادگی *</span>
+                <input
+                  required
+                  autoComplete="family-name"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  className="w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs outline-none focus:border-[#9BB9E2]"
+                />
+              </label>
+
+              <label className="sm:col-span-2 space-y-1 text-[11px] font-extrabold text-[#5F6F86]">
                 <span>شماره موبایل *</span>
                 <input
                   required

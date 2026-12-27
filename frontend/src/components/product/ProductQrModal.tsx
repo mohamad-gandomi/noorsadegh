@@ -68,7 +68,21 @@ export function ProductQrModal({
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(qrUrl)
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(qrUrl)
+      } else {
+        const textarea = document.createElement("textarea")
+        textarea.value = qrUrl
+        textarea.setAttribute("readonly", "")
+        textarea.style.position = "fixed"
+        textarea.style.opacity = "0"
+        document.body.appendChild(textarea)
+        textarea.focus()
+        textarea.select()
+        const copied = document.execCommand("copy")
+        textarea.remove()
+        if (!copied) throw new Error("execCommand failed")
+      }
       toast.success("لینک کوتاه QR کپی شد")
     } catch {
       toast.error("کپی لینک انجام نشد")
