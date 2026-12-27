@@ -367,7 +367,7 @@ export function BlogArticleClient({ slug }: { slug: string }) {
               </section>
             )}
 
-            <section className="p-4 rounded-[14px] border border-[#E2EAF5] bg-[#F7F9FC] space-y-2.5">
+            <section className="hidden lg:block p-4 rounded-[14px] border border-[#E2EAF5] bg-[#F7F9FC] space-y-2.5">
               <h2 className="text-xs font-black text-brand-ink">بیشتر در مجله</h2>
               <div className="space-y-2">
                 {related.map((item) => (
@@ -390,6 +390,29 @@ export function BlogArticleClient({ slug }: { slug: string }) {
             </section>
           </aside>
         </div>
+
+        {/* در موبایل، «بیشتر در مجله» بعد از مقاله و دیدگاه‌ها نمایش داده می‌شود */}
+        <section className="lg:hidden mt-4 p-4 rounded-[14px] border border-[#E2EAF5] bg-[#F7F9FC] space-y-2.5">
+          <h2 className="text-xs font-black text-brand-ink">بیشتر در مجله</h2>
+          <div className="space-y-2">
+            {related.map((item) => (
+              <Link
+                key={item.slug}
+                href={`/blog/${encodeURIComponent(item.slug)}`}
+                className="block text-[11px] text-[#718198] hover:text-brand-primary leading-6 transition-colors"
+              >
+                {item.title}
+              </Link>
+            ))}
+          </div>
+          <Link
+            href="/products"
+            className="pt-3 mt-2 border-t border-[#E3EAF4] flex items-center justify-between text-[11px] font-extrabold text-brand-primary"
+          >
+            <span>مشاهده محصولات فروشگاه</span>
+            <ArrowLeftIcon className="w-3.5 h-3.5" />
+          </Link>
+        </section>
       </div>
     </>
   )

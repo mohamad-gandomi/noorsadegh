@@ -49,13 +49,49 @@ function ProductsContent() {
   const [priceError, setPriceError] = useState("")
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
 
+  const allCategoriesFlat = useMemo(() => {
+    const list: Array<{ id: string; slug: string; name: string; parentSlug?: string }> = []
+    for (const root of categories) {
+      list.push({ id: root.id, slug: root.slug, name: root.name })
+      for (const child of root.children || []) {
+        list.push({ id: child.id, slug: child.slug, name: child.name, parentSlug: root.slug })
+      }
+    }
+    return list
+  }, [categories])
+
   const categoryCounts = useMemo(() => {
     const counts = new Map<string, number>()
     for (const p of products) {
       counts.set(p.categorySlug, (counts.get(p.categorySlug) || 0) + 1)
     }
+    for (const root of categories) {
+      let total = counts.get(root.slug) || 0
+      for (const child of root.children || []) {
+        total += counts.get(child.slug) || 0
+      }
+      counts.set(root.slug, total)
+    }
     return counts
-  }, [products])
+  }, [products, categories])
+
+  const activeCategorySlugs = useMemo(() => {
+    if (category === "all") return null
+    const root = categories.find((c) => c.slug === category)
+    if (root) {
+      return new Set([root.slug, ...(root.children || []).map((ch) => ch.slug)])
+    }
+    return new Set([category])
+  }, [category, categories])
+
+  const activeParentCategory = useMemo(() => {
+    if (category === "all") return null
+    return (
+      categories.find(
+        (c) => c.slug === category || (c.children || []).some((ch) => ch.slug === category)
+      ) || null
+    )
+  }, [category, categories])
 
   const brandOptions = useMemo(() => {
     const set = new Set<string>()
@@ -78,7 +114,7 @@ function ProductsContent() {
     const q = query.trim().toLowerCase()
     const list = products.filter((p) => {
       const price = p.salePrice ?? p.basePrice
-      if (category !== "all" && p.categorySlug !== category) return false
+      if (activeCategorySlugs && !activeCategorySlugs.has(p.categorySlug)) return false
       if (onlyStock && !p.inStock) return false
       if (minPrice !== null && price < minPrice) return false
       if (maxPrice !== null && price > maxPrice) return false
@@ -112,12 +148,12 @@ function ProductsContent() {
       )
     }
     return list
-  }, [products, category, query, sortBy, onlyStock, minPrice, maxPrice, selectedBrands, selectedPacks])
+  }, [products, activeCategorySlugs, query, sortBy, onlyStock, minPrice, maxPrice, selectedBrands, selectedPacks])
 
   const activeCategoryName =
     category === "all"
       ? null
-      : categories.find((c) => c.slug === category)?.name || category
+      : allCategoriesFlat.find((c) => c.slug === category)?.name || category
 
   const activeChips: Array<{ id: string; label: string; remove: () => void }> = []
   if (activeCategoryName) {
@@ -176,6 +212,15 @@ function ProductsContent() {
     })
   }
 
+  const closeMobileIfOpen = () => {
+    setMobileFiltersOpen(false)
+  }
+
+  const selectCategory = (slug: string) => {
+    setCategory(slug)
+    closeMobileIfOpen()
+  }
+
   const resetAll = () => {
     setCategory("all")
     setQuery("")
@@ -188,6 +233,7 @@ function ProductsContent() {
     setMaxPriceDraft("")
     setPriceError("")
     setSortBy("default")
+    closeMobileIfOpen()
   }
 
   const applyPrice = () => {
@@ -202,6 +248,7 @@ function ProductsContent() {
     setPriceError("")
     setMinPrice(minVal)
     setMaxPrice(maxVal)
+    closeMobileIfOpen()
   }
 
   const toggleItem = (
@@ -211,6 +258,7 @@ function ProductsContent() {
     setter((prev) =>
       prev.includes(value) ? prev.filter((item) => item !== value) : [...prev, value]
     )
+    closeMobileIfOpen()
   }
 
   const filtersPanel = (
@@ -278,7 +326,7 @@ function ProductsContent() {
         <div className="pt-2 flex flex-col gap-1">
           <button
             type="button"
-            onClick={() => setCategory("all")}
+            onClick={() => selectCategory("all")}
             className={`w-full min-h-[34px] px-2.5 rounded-[9px] border flex items-center justify-between text-[11px] transition-colors ${
               category === "all"
                 ? "border-[#E2EBF8] bg-[#F3F7FD] text-brand-primary font-extrabold"
@@ -298,28 +346,60 @@ function ProductsContent() {
           </button>
 
           {categories.map((cat) => {
-            const active = category === cat.slug
+            const isParentActive = category === cat.slug
+            const hasChildren = (cat.children || []).length > 0
+            const isExpanded =
+              hasChildren && activeParentCategory?.id === cat.id
             const count = categoryCounts.get(cat.slug) || 0
             return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setCategory(cat.slug)}
-                className={`w-full min-h-[34px] px-2.5 rounded-[9px] border flex items-center justify-between text-[11px] transition-colors ${
-                  active
-                    ? "border-[#E2EBF8] bg-[#F3F7FD] text-brand-primary font-extrabold"
-                    : "border-transparent text-[#708097] hover:bg-[#F7FAFE] hover:text-brand-primary"
-                }`}
-              >
-                <span className="truncate">{cat.name}</span>
-                <span
-                  className={`min-w-[22px] px-1.5 py-0.5 rounded-full text-[9.5px] text-center tabular-nums ${
-                    active ? "bg-[#DFEAFA] text-brand-primary" : "bg-[#EEF2F7] text-[#8090A6]"
+              <div key={cat.id} className="space-y-1">
+                <button
+                  type="button"
+                  onClick={() => selectCategory(cat.slug)}
+                  className={`w-full min-h-[34px] px-2.5 rounded-[9px] border flex items-center justify-between text-[11px] transition-colors ${
+                    isParentActive || isExpanded
+                      ? "border-[#E2EBF8] bg-[#F3F7FD] text-brand-primary font-extrabold"
+                      : "border-transparent text-[#708097] hover:bg-[#F7FAFE] hover:text-brand-primary"
                   }`}
                 >
-                  {count.toLocaleString("fa-IR")}
-                </span>
-              </button>
+                  <span className="truncate">{cat.name}</span>
+                  <span
+                    className={`min-w-[22px] px-1.5 py-0.5 rounded-full text-[9.5px] text-center tabular-nums ${
+                      isParentActive || isExpanded
+                        ? "bg-[#DFEAFA] text-brand-primary"
+                        : "bg-[#EEF2F7] text-[#8090A6]"
+                    }`}
+                  >
+                    {count.toLocaleString("fa-IR")}
+                  </span>
+                </button>
+
+                {isExpanded && (
+                  <div className="pr-3 mr-2 border-r-2 border-[#DCE8F8] flex flex-col gap-1">
+                    {(cat.children || []).map((child) => {
+                      const childActive = category === child.slug
+                      const childCount = categoryCounts.get(child.slug) || 0
+                      return (
+                        <button
+                          key={child.id}
+                          type="button"
+                          onClick={() => selectCategory(child.slug)}
+                          className={`w-full min-h-[30px] px-2.5 rounded-lg flex items-center justify-between text-[10.5px] transition-colors ${
+                            childActive
+                              ? "bg-[#E7F0FD] text-brand-primary font-extrabold"
+                              : "text-[#708097] hover:bg-[#F7FAFE] hover:text-brand-primary"
+                          }`}
+                        >
+                          <span className="truncate">{child.name}</span>
+                          <span className="min-w-[20px] px-1.5 py-0.5 rounded-full text-[9px] bg-[#EEF2F7] text-[#8090A6] tabular-nums">
+                            {childCount.toLocaleString("fa-IR")}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
             )
           })}
         </div>
@@ -429,7 +509,10 @@ function ProductsContent() {
           <input
             type="checkbox"
             checked={onlyStock}
-            onChange={(e) => setOnlyStock(e.target.checked)}
+            onChange={(e) => {
+              setOnlyStock(e.target.checked)
+              closeMobileIfOpen()
+            }}
             className="w-4 h-4 accent-brand-primary"
           />
           <span>فقط کالاهای موجود</span>
@@ -500,16 +583,73 @@ function ProductsContent() {
         </div>
       </div>
 
-      {mobileFiltersOpen && (
-        <div className="lg:hidden mb-4 p-4 rounded-2xl border border-[#E1E8F2] bg-white shadow-brand">
-          {filtersPanel}
+      {activeParentCategory && (activeParentCategory.children || []).length > 0 && (
+        <div className="mb-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           <button
             type="button"
-            onClick={() => setMobileFiltersOpen(false)}
-            className="mt-3 w-full h-10 rounded-xl bg-brand-primary text-white text-xs font-extrabold"
+            onClick={() => selectCategory(activeParentCategory.slug)}
+            className={`h-8 px-2.5 rounded-lg text-[10.5px] font-bold whitespace-nowrap ${
+              category === activeParentCategory.slug
+                ? "bg-[#E7F0FD] text-brand-primary border border-[#C6DCF9]"
+                : "bg-white border border-brand-line text-[#5F728A]"
+            }`}
           >
-            مشاهده {filtered.length.toLocaleString("fa-IR")} محصول
+            همه {activeParentCategory.name}
           </button>
+          {(activeParentCategory.children || []).map((child) => (
+            <button
+              key={child.id}
+              type="button"
+              onClick={() => selectCategory(child.slug)}
+              className={`h-8 px-2.5 rounded-lg text-[10.5px] font-bold whitespace-nowrap ${
+                category === child.slug
+                  ? "bg-brand-primary text-white"
+                  : "bg-white border border-brand-line text-brand-ink"
+              }`}
+            >
+              {child.name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {mobileFiltersOpen && (
+        <div
+          className="fixed inset-0 z-50 lg:hidden bg-[#091D3E]/55 backdrop-blur-[2px] flex items-end justify-center"
+          role="dialog"
+          aria-modal="true"
+          aria-label="فیلتر محصولات"
+          onClick={() => setMobileFiltersOpen(false)}
+        >
+          <div
+            className="w-full max-h-[86dvh] bg-white rounded-t-[24px] flex flex-col shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="pt-2.5 pb-1 flex justify-center shrink-0">
+              <div className="w-11 h-1.5 rounded-full bg-[#DCE4F0]" />
+            </div>
+            <div className="px-4 pb-2.5 border-b border-[#EDF1F6] flex items-center justify-between shrink-0">
+              <span className="text-sm font-black text-brand-ink">فیلتر محصولات</span>
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(false)}
+                aria-label="بستن فیلترها"
+                className="w-8 h-8 rounded-lg border border-brand-line text-brand-muted grid place-items-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 overflow-y-auto flex-1">{filtersPanel}</div>
+            <div className="p-3 border-t border-[#EDF1F6] bg-white shrink-0">
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(false)}
+                className="w-full h-11 rounded-xl bg-brand-primary text-white text-xs font-extrabold"
+              >
+                مشاهده {filtered.length.toLocaleString("fa-IR")} محصول
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

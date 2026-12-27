@@ -97,7 +97,6 @@ function ProductDetailContent() {
     }
     const defaultVariant = product.variants[0]
     addItem(product, 1, defaultVariant)
-    toast.success(`${product.title} به سبد خرید اضافه شد`)
     router.replace(`/products/${encodeURIComponent(product.slug)}`, { scroll: false })
   }, [autoAdd, product, addItem, router])
 
