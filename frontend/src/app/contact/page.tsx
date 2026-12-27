@@ -49,16 +49,19 @@ export default function ContactPage() {
     e.preventDefault()
     setError("")
     setResult(null)
-    if (firstName.trim().length < 2) {
+    const effFirst = (isLoggedIn && user?.firstName ? user.firstName : firstName).trim()
+    const effLast = (isLoggedIn && user?.lastName ? user.lastName : lastName).trim()
+    const effPhone = isLoggedIn && user?.phone ? user.phone : phone
+    if (effFirst.length < 2) {
       setError("نام را به‌درستی وارد کنید.")
       return
     }
-    if (lastName.trim().length < 2) {
+    if (effLast.length < 2) {
       setError("نام خانوادگی را به‌درستی وارد کنید.")
       return
     }
-    const fullName = `${firstName.trim()} ${lastName.trim()}`.trim()
-    const cleanPhone = normalizePhone(phone)
+    const fullName = `${effFirst} ${effLast}`.trim()
+    const cleanPhone = normalizePhone(effPhone)
     if (!isValidIranMobile(cleanPhone)) {
       setError("لطفاً شماره موبایل معتبر ۱۱ رقمی (با ۰۹) وارد کنید.")
       return
@@ -228,9 +231,15 @@ export default function ContactPage() {
                 <input
                   required
                   autoComplete="given-name"
-                  value={firstName}
+                  value={isLoggedIn && user?.firstName ? user.firstName : firstName}
                   onChange={(e) => setFirstName(e.target.value)}
-                  className="w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs outline-none focus:border-[#9BB9E2]"
+                  readOnly={isLoggedIn}
+                  disabled={isLoggedIn}
+                  className={`w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs outline-none ${
+                    isLoggedIn
+                      ? "bg-[#F4F7FC] text-[#5B6B82] cursor-not-allowed"
+                      : "focus:border-[#9BB9E2]"
+                  }`}
                 />
               </label>
 
@@ -239,9 +248,15 @@ export default function ContactPage() {
                 <input
                   required
                   autoComplete="family-name"
-                  value={lastName}
+                  value={isLoggedIn && user?.lastName ? user.lastName : lastName}
                   onChange={(e) => setLastName(e.target.value)}
-                  className="w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs outline-none focus:border-[#9BB9E2]"
+                  readOnly={isLoggedIn}
+                  disabled={isLoggedIn}
+                  className={`w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs outline-none ${
+                    isLoggedIn
+                      ? "bg-[#F4F7FC] text-[#5B6B82] cursor-not-allowed"
+                      : "focus:border-[#9BB9E2]"
+                  }`}
                 />
               </label>
 
@@ -253,10 +268,16 @@ export default function ContactPage() {
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel"
-                  value={phone}
+                  value={isLoggedIn && user?.phone ? user.phone : phone}
                   onChange={(e) => setPhone(e.target.value)}
+                  readOnly={isLoggedIn}
+                  disabled={isLoggedIn}
                   placeholder="09121234567"
-                  className="w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs text-left outline-none focus:border-[#9BB9E2]"
+                  className={`w-full h-11 px-3 rounded-[9px] border border-[#E1E7F0] text-xs text-left outline-none ${
+                    isLoggedIn
+                      ? "bg-[#F4F7FC] text-[#5B6B82] cursor-not-allowed"
+                      : "focus:border-[#9BB9E2]"
+                  }`}
                 />
               </label>
 
