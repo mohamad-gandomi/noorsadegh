@@ -7,15 +7,66 @@ import { useRouter } from "next/navigation"
 import { ChevronDown, PhoneCall, Search, User, X } from "lucide-react"
 import { useAuth } from "@/context/AuthContext"
 import { useCatalog } from "@/context/CatalogContext"
-import { formatPrice } from "@/lib/utils"
+import { formatPrice, isValidIranMobile, latinDigits, normalizePhone } from "@/lib/utils"
 
 export function MobileHeader() {
   const router = useRouter()
-  const { isLoggedIn, selectedAddress } = useAuth()
+  const { isLoggedIn, user, addresses, selectedAddress, selectAddress, addAddress } = useAuth()
   const { products } = useCatalog()
   const [query, setQuery] = useState("")
   const [open, setOpen] = useState(false)
+  const [addrSheetOpen, setAddrSheetOpen] = useState(false)
+  const [addingAddr, setAddingAddr] = useState(false)
+  const [addrTitle, setAddrTitle] = useState("")
+  const [addrRecipient, setAddrRecipient] = useState("")
+  const [addrPhone, setAddrPhone] = useState("")
+  const [addrProvince, setAddrProvince] = useState("")
+  const [addrCity, setAddrCity] = useState("")
+  const [addrStreet, setAddrStreet] = useState("")
+  const [addrPostalCode, setAddrPostalCode] = useState("")
+  const [addrBusy, setAddrBusy] = useState(false)
+  const [addrError, setAddrError] = useState("")
   const containerRef = useRef<HTMLDivElement>(null)
+
+  const handleSaveAddr = async () => {
+    setAddrError("")
+    const recipient = (addrRecipient.trim() || `${user?.firstName || ""} ${user?.lastName || ""}`).trim()
+    const cleanPhone = normalizePhone(addrPhone.trim() || user?.phone || "")
+    if (!addrTitle.trim() || !addrProvince.trim() || !addrCity.trim() || !addrStreet.trim()) {
+      setAddrError("عنوان، استان، شهر و نشانی کامل را وارد کنید.")
+      return
+    }
+    if (!isValidIranMobile(cleanPhone)) {
+      setAddrError("شماره تماس گیرنده معتبر ۱۱ رقمی (با ۰۹) وارد کنید.")
+      return
+    }
+    setAddrBusy(true)
+    try {
+      await addAddress({
+        title: addrTitle.trim(),
+        recipientName: recipient,
+        recipientPhone: cleanPhone,
+        province: addrProvince.trim(),
+        city: addrCity.trim(),
+        street: addrStreet.trim(),
+        postalCode: latinDigits(addrPostalCode.trim()) || "",
+        isDefault: true,
+      })
+      setAddrTitle("")
+      setAddrRecipient("")
+      setAddrPhone("")
+      setAddrProvince("")
+      setAddrCity("")
+      setAddrStreet("")
+      setAddrPostalCode("")
+      setAddingAddr(false)
+      setAddrSheetOpen(false)
+    } catch (err) {
+      setAddrError(err instanceof Error ? err.message : "ذخیره نشانی انجام نشد.")
+    } finally {
+      setAddrBusy(false)
+    }
+  }
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -53,7 +104,15 @@ export function MobileHeader() {
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
-          onClick={() => router.push(isLoggedIn ? "/account" : "/auth/login?redirect=/")}
+          onClick={() => {
+            if (!isLoggedIn) {
+              router.push("/auth/login?redirect=/")
+              return
+            }
+            setAddrSheetOpen(true)
+            setAddingAddr(addresses.length === 0)
+            setAddrError("")
+          }}
           className="flex items-center gap-1.5 text-right min-w-0"
         >
           <span className="w-2 h-2 rounded-full bg-brand-primary shrink-0" />
@@ -149,6 +208,172 @@ export function MobileHeader() {
           </div>
         )}
       </div>
+
+      {addrSheetOpen && isLoggedIn && (
+        <div
+          className="fixed inset-0 z-[120] bg-[#091D3E]/55 backdrop-blur-[2px] flex items-end justify-center"
+          role="dialog"
+          aria-modal="true"
+          aria-label="انتخاب یا افزودن نشانی"
+          onClick={() => {
+            setAddrSheetOpen(false)
+            setAddingAddr(false)
+            setAddrError("")
+          }}
+        >
+          <div
+            className="w-full max-h-[85dvh] bg-white rounded-t-[24px] flex flex-col shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="pt-2.5 pb-1 flex justify-center shrink-0">
+              <div className="w-11 h-1.5 rounded-full bg-[#DCE4F0]" />
+            </div>
+            <div className="px-4 pb-2.5 border-b border-[#EDF1F6] flex items-center justify-between shrink-0">
+              <span className="text-sm font-black text-brand-ink">
+                {addingAddr ? "افزودن نشانی جدید" : "انتخاب نشانی ارسال"}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setAddrSheetOpen(false)
+                  setAddingAddr(false)
+                  setAddrError("")
+                }}
+                aria-label="بستن"
+                className="w-8 h-8 rounded-lg border border-brand-line text-brand-muted grid place-items-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 overflow-y-auto flex-1 space-y-2.5">
+              {!addingAddr && addresses.length > 0 ? (
+                <>
+                  {addresses.map((addr) => {
+                    const active = selectedAddress?.id === addr.id
+                    return (
+                      <button
+                        key={addr.id}
+                        type="button"
+                        onClick={() => {
+                          selectAddress(addr.id)
+                          setAddrSheetOpen(false)
+                        }}
+                        className={`w-full text-right p-3 rounded-xl border text-xs space-y-0.5 transition-colors ${
+                          active
+                            ? "border-brand-primary bg-brand-pale/60 ring-1 ring-brand-primary/20"
+                            : "border-brand-line bg-white hover:border-[#ADC6E8]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <strong className="text-brand-ink">{addr.title}</strong>
+                          {active && (
+                            <span className="text-[10px] font-bold text-brand-primary">
+                              انتخاب‌شده
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[#667890] leading-6">
+                          {addr.province}، {addr.city}، {addr.street}
+                        </p>
+                      </button>
+                    )
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddingAddr(true)
+                      setAddrError("")
+                    }}
+                    className="w-full h-10 rounded-xl border border-dashed border-[#9BB9E2] bg-white text-xs font-extrabold text-brand-primary hover:bg-[#F3F7FD]"
+                  >
+                    + افزودن نشانی جدید
+                  </button>
+                </>
+              ) : (
+                <div className="space-y-2.5">
+                  {addrError && (
+                    <p className="text-[11px] text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5">
+                      {addrError}
+                    </p>
+                  )}
+                  <input
+                    value={addrTitle}
+                    onChange={(e) => setAddrTitle(e.target.value)}
+                    placeholder="عنوان (مثلاً منزل یا فروشگاه) *"
+                    className="w-full h-10 px-3 rounded-[9px] border border-[#E1E7F0] bg-white text-xs outline-none focus:border-[#9BB9E2]"
+                  />
+                  <input
+                    value={addrRecipient}
+                    onChange={(e) => setAddrRecipient(e.target.value)}
+                    placeholder={`نام گیرنده (${`${user?.firstName || ""} ${user?.lastName || ""}`.trim()})`}
+                    className="w-full h-10 px-3 rounded-[9px] border border-[#E1E7F0] bg-white text-xs outline-none focus:border-[#9BB9E2]"
+                  />
+                  <input
+                    dir="ltr"
+                    inputMode="tel"
+                    value={addrPhone}
+                    onChange={(e) => setAddrPhone(e.target.value)}
+                    placeholder={`شماره تماس (${user?.phone || "09..."})`}
+                    className="w-full h-10 px-3 rounded-[9px] border border-[#E1E7F0] bg-white text-xs text-left outline-none focus:border-[#9BB9E2]"
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      value={addrProvince}
+                      onChange={(e) => setAddrProvince(e.target.value)}
+                      placeholder="استان *"
+                      className="w-full h-10 px-3 rounded-[9px] border border-[#E1E7F0] bg-white text-xs outline-none focus:border-[#9BB9E2]"
+                    />
+                    <input
+                      value={addrCity}
+                      onChange={(e) => setAddrCity(e.target.value)}
+                      placeholder="شهر *"
+                      className="w-full h-10 px-3 rounded-[9px] border border-[#E1E7F0] bg-white text-xs outline-none focus:border-[#9BB9E2]"
+                    />
+                  </div>
+                  <input
+                    dir="ltr"
+                    inputMode="numeric"
+                    value={addrPostalCode}
+                    onChange={(e) => setAddrPostalCode(e.target.value)}
+                    placeholder="کد پستی (اختیاری)"
+                    className="w-full h-10 px-3 rounded-[9px] border border-[#E1E7F0] bg-white text-xs text-left outline-none focus:border-[#9BB9E2]"
+                  />
+                  <textarea
+                    rows={2}
+                    value={addrStreet}
+                    onChange={(e) => setAddrStreet(e.target.value)}
+                    placeholder="نشانی کامل *"
+                    className="w-full p-3 rounded-[9px] border border-[#E1E7F0] bg-white text-xs outline-none focus:border-[#9BB9E2]"
+                  />
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      disabled={addrBusy}
+                      onClick={handleSaveAddr}
+                      className="flex-1 h-10 rounded-xl bg-brand-primary text-white text-xs font-extrabold disabled:opacity-50"
+                    >
+                      {addrBusy ? "در حال ذخیره..." : "ذخیره و انتخاب نشانی"}
+                    </button>
+                    {addresses.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAddingAddr(false)
+                          setAddrError("")
+                        }}
+                        className="h-10 px-3.5 rounded-xl border border-brand-line bg-white text-xs font-bold text-[#5F6F86]"
+                      >
+                        بازگشت
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </header>
   )
 }
