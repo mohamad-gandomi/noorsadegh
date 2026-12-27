@@ -58,6 +58,8 @@ export async function submitPartnerInquiry(
       body: JSON.stringify({
         customerName: cleanName,
         customerPhone: cleanPhone,
+        subject: cleanTopic,
+        message: cleanMessage,
       }),
     }
   )

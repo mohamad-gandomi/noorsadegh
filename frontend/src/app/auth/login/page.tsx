@@ -18,7 +18,13 @@ function LoginContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const redirect = searchParams.get("redirect") || "/account"
-  const { sendOtp, verifyOtp, updateProfile, loginWithPassword } = useAuth()
+  const { sendOtp, verifyOtp, updateProfile, loginWithPassword, isLoggedIn } = useAuth()
+
+  useEffect(() => {
+    if (isLoggedIn) {
+      router.replace(redirect)
+    }
+  }, [isLoggedIn, router, redirect])
 
   const [mode, setMode] = useState<"otp" | "password">("password")
   const [step, setStep] = useState<1 | 2 | 3>(1)

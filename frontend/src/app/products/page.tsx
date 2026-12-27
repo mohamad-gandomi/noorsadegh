@@ -213,7 +213,7 @@ function ProductsContent() {
   }
 
   const closeMobileIfOpen = () => {
-    setMobileFiltersOpen(false)
+    // در موبایل کشوی فیلتر فقط با دکمه بستن یا «مشاهده محصولات» بسته می‌شود
   }
 
   const selectCategory = (slug: string) => {
