@@ -4,9 +4,10 @@ import React, { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { useRouter } from "next/navigation"
-import { ChevronDown, PhoneCall, Search, User, X } from "lucide-react"
+import { ChevronDown, PhoneCall, ScanLine, Search, User, X } from "lucide-react"
 import { useAuth } from "@/context/AuthContext"
 import { useCatalog } from "@/context/CatalogContext"
+import { QrScannerModal } from "@/components/common/QrScannerModal"
 import { formatPrice, isValidIranMobile, latinDigits, normalizePhone } from "@/lib/utils"
 
 export function MobileHeader() {
@@ -15,6 +16,7 @@ export function MobileHeader() {
   const { products } = useCatalog()
   const [query, setQuery] = useState("")
   const [open, setOpen] = useState(false)
+  const [scannerOpen, setScannerOpen] = useState(false)
   const [addrSheetOpen, setAddrSheetOpen] = useState(false)
   const [addingAddr, setAddingAddr] = useState(false)
   const [addrTitle, setAddrTitle] = useState("")
@@ -141,38 +143,53 @@ export function MobileHeader() {
         </div>
       </div>
 
-      {/* جست‌وجوی آنی موبایل */}
+      {/* جست‌وجوی آنی موبایل + اسکنر QR */}
       <div ref={containerRef} className="relative">
-        <form onSubmit={handleSubmit} className="relative">
-          <input
-            type="search"
-            value={query}
-            onFocus={() => {
-              if (query.trim()) setOpen(true)
-            }}
-            onChange={(e) => {
-              setQuery(e.target.value)
-              setOpen(e.target.value.trim().length > 0)
-            }}
-            placeholder="جست‌وجو در لوازم آشپزخانه، کد محصول..."
-            className="w-full h-10 pr-3.5 pl-9 text-[12px] bg-brand-pale text-brand-ink rounded-xl border border-brand-line focus:bg-white focus:border-brand-primary outline-none transition-all placeholder:text-[#9AA5B5]"
-          />
-          {query ? (
-            <button
-              type="button"
-              onClick={() => {
-                setQuery("")
-                setOpen(false)
+        <div className="flex items-center gap-2">
+          <form onSubmit={handleSubmit} className="relative flex-1 min-w-0">
+            <input
+              type="search"
+              value={query}
+              onFocus={() => {
+                if (query.trim()) setOpen(true)
               }}
-              aria-label="پاک کردن"
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-brand-muted p-1"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          ) : (
-            <Search className="w-4 h-4 text-brand-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          )}
-        </form>
+              onChange={(e) => {
+                setQuery(e.target.value)
+                setOpen(e.target.value.trim().length > 0)
+              }}
+              placeholder="جست‌وجو در لوازم آشپزخانه، کد محصول..."
+              className="w-full h-10 pr-3.5 pl-9 text-[12px] bg-brand-pale text-brand-ink rounded-xl border border-brand-line focus:bg-white focus:border-brand-primary outline-none transition-all placeholder:text-[#9AA5B5]"
+            />
+            {query ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("")
+                  setOpen(false)
+                }}
+                aria-label="پاک کردن"
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-brand-muted p-1"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            ) : (
+              <Search className="w-4 h-4 text-brand-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            )}
+          </form>
+
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false)
+              setScannerOpen(true)
+            }}
+            aria-label="اسکن QR کد محصول"
+            title="اسکن QR کد"
+            className="w-10 h-10 rounded-xl border border-brand-line bg-brand-pale text-brand-primary hover:bg-brand-soft active:scale-95 transition-all grid place-items-center shrink-0"
+          >
+            <ScanLine className="w-5 h-5" />
+          </button>
+        </div>
 
         {open && query.trim() && (
           <div className="absolute top-full inset-x-0 mt-1.5 z-50 bg-white rounded-2xl border border-brand-line shadow-mega p-2 max-h-[340px] overflow-y-auto space-y-1">
@@ -374,6 +391,7 @@ export function MobileHeader() {
           </div>
         </div>
       )}
+      <QrScannerModal open={scannerOpen} onClose={() => setScannerOpen(false)} />
     </header>
   )
 }

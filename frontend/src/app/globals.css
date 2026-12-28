@@ -65,3 +65,20 @@ input[type="number"] {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* انیمیشن خط اسکن بالا و پایین در مودال اسکنر QR */
+@keyframes qr-scan-move {
+  0%,
+  100% {
+    top: 8%;
+    opacity: 0.85;
+  }
+  50% {
+    top: calc(92% - 3px);
+    opacity: 1;
+  }
+}
+
+.qr-scan-line {
+  animation: qr-scan-move 2.4s ease-in-out infinite;
+}
